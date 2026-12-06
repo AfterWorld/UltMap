@@ -180,7 +180,10 @@ function createServer(config, { log = console.log } = {}) {
     // ---- friend API (needs an upload token)
     if (p.startsWith('/api/')) {
       const friend = friendFor(req, res, ip);
-      if (!friend) return;
+      if (!friend) {
+        log(`Refused ${req.method} ${p}: unknown upload token`);
+        return;
+      }
       if (req.method === 'GET' && p === '/api/ping') return send(res, 200, { ok: true, name: friend.name, world: config.worldName });
       if (req.method === 'POST' && p === '/api/upload') {
         if (!uploadLimit.allow(friend.name)) return send(res, 429, { error: 'uploading too often' });
@@ -189,12 +192,15 @@ function createServer(config, { log = console.log } = {}) {
         try {
           parsed = parseUpload(body);
         } catch (e) {
+          log(`Rejected upload from ${friend.name}: ${e.message}`);
           return send(res, 400, { error: e.message });
         }
-        let accepted = 0;
+        let accepted = 0, empty = 0;
         for (const c of parsed.chunks) {
+          if (c.rgb.every((v) => v === 0)) empty++;
           if (store.putChunk(parsed.dim, c.cx, c.cz, c.scannedAt, c.rgb, c.height, c.water)) accepted++;
         }
+        log(`${friend.name}: ${accepted}/${parsed.chunks.length} chunks in ${parsed.dim}${empty ? ` (${empty} had no visible ground)` : ''}`);
         return send(res, 200, { accepted, skipped: parsed.chunks.length - accepted });
       }
       if (req.method === 'POST' && p === '/api/position') {
