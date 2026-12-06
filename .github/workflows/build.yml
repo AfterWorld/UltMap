@@ -2,8 +2,14 @@ name: Build
 
 on:
   push:
+    branches: ['**']
+    tags: ['v*']
   pull_request:
   workflow_dispatch:
+
+# Needed so a version tag can publish a release.
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -42,3 +48,23 @@ jobs:
           name: ultmap-jar
           path: build/libs/*.jar
           if-no-files-found: error
+
+      # Pushing a tag like v0.5.0 publishes the jar on the Releases page.
+      - name: Check the tag matches the mod version
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          version=$(grep '^mod_version=' gradle.properties | cut -d= -f2)
+          if [ "v$version" != "${GITHUB_REF_NAME}" ]; then
+            echo "Tag ${GITHUB_REF_NAME} does not match mod_version=$version in gradle.properties"
+            exit 1
+          fi
+
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" build/libs/*.jar \
+            --title "UltMap ${GITHUB_REF_NAME}" \
+            --notes-file .github/release-notes.md \
+            --latest
