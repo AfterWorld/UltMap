@@ -509,17 +509,10 @@ public final class MapScreen extends UltScreen {
             List<Clusters.Group<AbstractClientPlayer>> groups = playerGroups(self);
             for (int i = groups.size() - 1; i >= 0; i--) {
                 Clusters.Group<AbstractClientPlayer> group = groups.get(i);
-                int sx = (int) group.x(), sy = (int) group.y();
-                Draw.head(g, group.first(), sx, sy, 10);
-                if (group.extra() > 0) Draw.countBubble(g, font, sx + 5, sy - 10, group.extra());
+                Draw.head(g, group.first(), (int) group.x(), (int) group.y(), 10);
             }
-            if (!groups.isEmpty()) {
-                Clusters.Group<AbstractClientPlayer> nearest = groups.get(0);
-                String name = nearest.first().getGameProfile().name();
-                int nx = (int) nearest.x() - font.width(name) / 2, ny = (int) nearest.y() - 17;
-                g.fill(nx - 2, ny - 1, nx + font.width(name) + 2, ny + Draw.LINE_H, 0xA0000000);
-                g.text(font, name, nx, ny, 0xFFFFFFFF, false);
-            }
+            com.ultpanda.ultmap.hud.NameLabels.draw(g, font, groups, p -> p.getGameProfile().name(), 10,
+                    new int[]{0, HEADER_H, width, height});
             Draw.playerArrow(g, (float) screenX(self.getX()), (float) screenY(self.getZ()), self.getViewYRot(partialTick), 1.0f);
         }
 

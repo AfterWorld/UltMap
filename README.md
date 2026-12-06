@@ -22,7 +22,7 @@ You can change all of these in **Options > Controls > Key Binds > UltMap**.
 - **Smooth terrain.** The map is painted at your screen's real resolution, with soft blending between blocks, hill shading that makes slopes read as real landforms, and water shaded by depth.
 - **Round or square**, with north always up. You can **drag it anywhere on screen**: Y → Settings → **Move / resize minimap**.
 - **Quality** setting: High, Balanced or Performance. Balanced is the default. Repaints also slow down automatically on slower PCs, so the map never costs noticeable frame rate.
-- Your arrow, plus the heads of other players nearby. Heads that would overlap are grouped into one head with a **"+6"** bubble, and only the nearest player is named.
+- Your arrow, plus the heads of other players nearby. Heads that would overlap are grouped, and each group is labeled with its players' names (up to three, then "and N more"). Labels never cover each other.
 - Waypoint icons. Waypoints that are off the map stick to its edge, so you always know which way they are.
 - Arrows on the edge pointing to safe zones that are off the map, with how far away they are.
 - Coordinates, biome name and the name of the safe zone you're in.

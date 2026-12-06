@@ -178,17 +178,11 @@ public final class MinimapHud {
 
         for (int i = groups.size() - 1; i >= 0; i--) { // nearest drawn last, on top
             Clusters.Group<PlayerMark> group = groups.get(i);
-            int hx = (int) group.x(), hy = (int) group.y();
-            Draw.head(g, group.first().player(), hx, hy, headSize);
-            if (group.extra() > 0) Draw.countBubble(g, font, hx + headSize / 2, hy - headSize / 2 - 4, group.extra());
+            Draw.head(g, group.first().player(), (int) group.x(), (int) group.y(), headSize);
         }
         if (names) {
-            Clusters.Group<PlayerMark> nearest = groups.get(0);
-            String name = nearest.first().player().getGameProfile().name();
-            int w = font.width(name);
-            int nx = (int) nearest.x() - w / 2, ny = (int) nearest.y() - headSize / 2 - LINE_H - 2;
-            g.fill(nx - 2, ny - 1, nx + w + 2, ny + LINE_H, 0xA0000000);
-            g.text(font, name, nx, ny, TEXT, false);
+            int[] bounds = {view.x() + 1, view.y() + 1, view.x() + view.size() - 1, view.y() + view.size() - 1};
+            NameLabels.draw(g, font, groups, m -> m.player().getGameProfile().name(), headSize, bounds);
         }
     }
 
