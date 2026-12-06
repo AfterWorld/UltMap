@@ -74,9 +74,15 @@ jobs:
         run: |
           version=v$(grep '^mod_version=' gradle.properties | cut -d= -f2)
           if gh release view "$version" > /dev/null 2>&1; then
-            # Already published: make sure the jar is attached (an earlier upload may have failed).
-            echo "Release $version already exists, (re)attaching the jar."
-            gh release upload "$version" build/libs/*.jar --clobber
+            # Already published. If an earlier upload failed and left it without a jar, attach this one;
+            # never replace a jar that is already there (later commits on the same version aren't that release).
+            jars=$(gh release view "$version" --json assets --jq '[.assets[].name | select(endswith(".jar"))] | length')
+            if [ "$jars" = "0" ]; then
+              echo "Release $version has no jar, attaching it."
+              gh release upload "$version" build/libs/*.jar
+            else
+              echo "Release $version already exists, nothing to publish."
+            fi
           else
             gh release create "$version" build/libs/*.jar \
               --target "$GITHUB_SHA" \
