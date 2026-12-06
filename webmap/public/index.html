@@ -21,12 +21,13 @@
     <p id="no-players" class="muted">Nobody is sharing their position right now.</p>
   </section>
   <section>
-    <label class="toggle"><input type="checkbox" id="show-zones" checked> Safe zones</label>
-    <label class="toggle"><input type="checkbox" id="show-waypoints" checked> Waypoints</label>
-    <label class="toggle"><input type="checkbox" id="follow"> Follow selected player</label>
+    <label class="toggle"><input type="checkbox" id="show-zones" checked autocomplete="off"> Safe zones</label>
+    <label class="toggle"><input type="checkbox" id="show-waypoints" checked autocomplete="off"> Waypoints</label>
+    <label class="toggle"><input type="checkbox" id="follow" autocomplete="off"> Follow selected player</label>
   </section>
   <footer id="coords" class="muted">Move the mouse over the map</footer>
 </aside>
+<div id="empty-note" hidden>No map data yet. It fills in as players with UltMap explore (connect in game: Y &rarr; Settings &rarr; Friends' web map).</div>
 <button id="panel-toggle" type="button" aria-label="Show or hide the side panel">&#9776;</button>
 <script src="/vendor/leaflet/leaflet.js"></script>
 <script src="/app.js"></script>

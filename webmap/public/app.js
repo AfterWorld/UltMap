@@ -98,6 +98,7 @@
       document.getElementById('world').textContent = info.world;
       document.title = `${info.world} - UltMap`;
       renderDims(info.dims);
+      document.getElementById('empty-note').hidden = info.dims.length > 0;
     } catch { /* retried on the next timer */ }
   }
 

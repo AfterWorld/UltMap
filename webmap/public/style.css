@@ -26,6 +26,7 @@ body.panel-hidden #panel { display: none; }
 #panel section { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 4px; }
 #panel footer { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 10px; font-variant-numeric: tabular-nums; }
 .muted { color: var(--muted); font-size: 12px; }
+.count:empty { display: none; }
 .count { background: var(--accent); color: #0b2410; border-radius: 9px; padding: 0 7px; font-size: 11px; margin-left: 4px; }
 .right { margin-left: auto; }
 
@@ -70,6 +71,12 @@ body.panel-hidden #panel { display: none; }
 .leaflet-tooltip-top:before { border-top-color: var(--panel); }
 .leaflet-bar a { background: var(--panel); color: var(--text); border-color: var(--line); }
 
+#empty-note {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 900;
+  max-width: 320px; text-align: center; padding: 16px 20px; border-radius: 12px;
+  background: var(--panel); border: 1px solid var(--line); font-size: 14px; pointer-events: none;
+}
+#empty-note[hidden] { display: none; }
 body.locked { display: grid; place-items: center; }
 .locked-card { max-width: 360px; text-align: center; padding: 24px; }
 .locked-card h1 { font-size: 20px; font-weight: 600; }
