@@ -1,0 +1,5 @@
+# Secrets and map data stay on the server, never in git.
+config.json
+config.json.tmp
+data/
+node_modules/

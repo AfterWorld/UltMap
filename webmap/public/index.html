@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>UltMap</title>
+<link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div id="map"></div>
+<aside id="panel">
+  <header>
+    <h1 id="world">UltMap</h1>
+    <div id="dims" class="dims"></div>
+  </header>
+  <section>
+    <h2>Players <span id="player-count" class="count"></span></h2>
+    <ul id="players" class="list"></ul>
+    <p id="no-players" class="muted">Nobody is sharing their position right now.</p>
+  </section>
+  <section>
+    <label class="toggle"><input type="checkbox" id="show-zones" checked> Safe zones</label>
+    <label class="toggle"><input type="checkbox" id="show-waypoints" checked> Waypoints</label>
+    <label class="toggle"><input type="checkbox" id="follow"> Follow selected player</label>
+  </section>
+  <footer id="coords" class="muted">Move the mouse over the map</footer>
+</aside>
+<button id="panel-toggle" type="button" aria-label="Show or hide the side panel">&#9776;</button>
+<script src="/vendor/leaflet/leaflet.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>
