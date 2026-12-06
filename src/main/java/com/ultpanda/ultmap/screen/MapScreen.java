@@ -652,7 +652,7 @@ public final class MapScreen extends UltScreen {
                     names.add("and " + (group.members().size() - 8) + " more");
                     break;
                 }
-                names.add(com.ultpanda.ultmap.hud.MinimapHud.label(p, horizontalDistance(self, p), true));
+                names.add(com.ultpanda.ultmap.hud.MinimapHud.label(p, horizontalDistance(self, p), Settings.get().showPlayerDistance));
             }
             int w = 0;
             for (String n : names) w = Math.max(w, font.width(n));

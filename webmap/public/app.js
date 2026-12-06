@@ -137,12 +137,21 @@
     return blocks >= 10000 ? `${(blocks / 1000).toFixed(1)}k m` : `${Math.round(blocks)}m`;
   }
 
+  let playersAsked = 0, playersShown = 0;
+
   async function loadPlayers() {
+    const ask = ++playersAsked;
+    const dim = state.dim;
+    let players;
     try {
-      state.players = await getJson(`/api/view/players?d=${encodeURIComponent(state.dim)}`);
+      players = await getJson(`/api/view/players?d=${encodeURIComponent(state.dim)}`);
     } catch {
       return;
     }
+    // Polls run every second; a slow answer must never replace a newer one (or another dimension's).
+    if (ask < playersShown || dim !== state.dim) return;
+    playersShown = ask;
+    state.players = players;
     playersLayer.clearLayers();
     const list = document.getElementById('players');
     list.textContent = '';

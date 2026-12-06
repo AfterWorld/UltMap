@@ -90,8 +90,9 @@ public final class WebMapSync {
             active = run;
             MapState.CACHE.setTrackUploads(run && s.webMapUploadExploration);
             status = run ? "Connected, waiting to send" : idleReason(s);
-            if (!run && sharingPosition) stopSharingPosition(s);
         }
+        // Stop sharing only once no position update is still on its way, so a late update can't undo the stop.
+        if (sharingPosition && !positionInFlight && !(run && s.webMapSharePosition)) stopSharingPosition(s);
         if (!run) return;
         MapState.CACHE.setTrackUploads(s.webMapUploadExploration);
 
@@ -103,13 +104,9 @@ public final class WebMapSync {
             uploadChunks(s);
         }
 
-        if (s.webMapSharePosition) {
-            if (!positionInFlight && now - lastPosition > POSITION_EVERY_MS) {
-                lastPosition = now;
-                sendPosition(s);
-            }
-        } else if (sharingPosition) {
-            stopSharingPosition(s);
+        if (s.webMapSharePosition && !positionInFlight && now - lastPosition > POSITION_EVERY_MS) {
+            lastPosition = now;
+            sendPosition(s);
         }
 
         if (MapState.version != markersVersion) {
