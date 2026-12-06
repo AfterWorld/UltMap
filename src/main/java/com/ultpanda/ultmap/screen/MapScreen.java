@@ -85,13 +85,16 @@ public final class MapScreen extends UltScreen {
         } else if (pendingFocus instanceof Waypoint w) {
             centerX = w.x + 0.5;
             centerZ = w.z + 0.5;
+        } else if (pendingFocus instanceof AbstractClientPlayer player) {
+            centerX = player.getX();
+            centerZ = player.getZ();
         } else {
             centerOnPlayer();
         }
         pendingFocus = null;
     }
 
-    /** Opens the map centered on a zone (selected) or a waypoint. */
+    /** Opens the map centered on a zone (selected), a waypoint or a loaded player. */
     public static void openFocused(Object zoneOrWaypoint) {
         pendingFocus = zoneOrWaypoint;
         UltScreen.open(Tab.MAP);
@@ -184,11 +187,25 @@ public final class MapScreen extends UltScreen {
         for (SafeZone z : MapState.ZONES.inDimension(MapState.dimension)) {
             if (z.name.toLowerCase(Locale.ROOT).contains(q)) results.add(z);
         }
+        // Players the game has loaded near you (party first). Nobody further away can be found: fair play.
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level != null && Settings.get().showPlayers) {
+            List<AbstractClientPlayer> players = new ArrayList<>();
+            for (AbstractClientPlayer p : mc.level.players()) {
+                if (p == mc.player || p.isSpectator() || (mc.player != null && p.isInvisibleTo(mc.player))) continue;
+                if (p.getGameProfile().name().toLowerCase(Locale.ROOT).contains(q)) players.add(p);
+            }
+            players.sort(java.util.Comparator.comparing((AbstractClientPlayer p) -> Party.colorOf(p) == 0));
+            results.addAll(0, players);
+        }
         while (results.size() > MAX_RESULTS) results.remove(results.size() - 1);
     }
 
     private void jumpTo(Object target) {
-        if (target instanceof Waypoint w) {
+        if (target instanceof AbstractClientPlayer p) {
+            centerX = p.getX();
+            centerZ = p.getZ();
+        } else if (target instanceof Waypoint w) {
             centerX = w.x + 0.5;
             centerZ = w.z + 0.5;
         } else if (target instanceof SafeZone z) {
@@ -510,12 +527,11 @@ public final class MapScreen extends UltScreen {
             List<Clusters.Group<AbstractClientPlayer>> groups = playerGroups(self);
             for (int i = groups.size() - 1; i >= 0; i--) {
                 Clusters.Group<AbstractClientPlayer> group = groups.get(i);
-                boolean party = false;
-                for (AbstractClientPlayer p : group.members()) party |= Party.isMember(p.getGameProfile().name());
+                int party = Party.groupColor(group.members()); // 0 = nobody in the group is in your party
                 if (Settings.get().playerIcons == Settings.PlayerIcons.DOTS) {
-                    Draw.dot(g, (int) group.x(), (int) group.y(), 3, party ? Party.COLOR : 0xFFFFFFFF);
+                    Draw.dot(g, (int) group.x(), (int) group.y(), 3, party != 0 ? party : 0xFFFFFFFF);
                 } else {
-                    Draw.head(g, group.first(), (int) group.x(), (int) group.y(), 10, party ? Party.COLOR : 0xFF000000);
+                    Draw.head(g, group.first(), (int) group.x(), (int) group.y(), 10, party != 0 ? party : 0xFF000000);
                 }
             }
             if (Settings.get().showPlayerNames) {
@@ -523,7 +539,7 @@ public final class MapScreen extends UltScreen {
                 com.ultpanda.ultmap.hud.NameLabels.draw(g, font, groups,
                         p -> com.ultpanda.ultmap.hud.MinimapHud.label(p, horizontalDistance(self, p), distance), 10,
                         new int[]{0, HEADER_H, width, height},
-                        p -> Party.isMember(p.getGameProfile().name()) ? Party.COLOR : 0xFFFFFFFF);
+                        com.ultpanda.ultmap.hud.MinimapHud::labelColor);
             }
             Draw.playerArrow(g, (float) screenX(self.getX()), (float) screenY(self.getZ()), self.getViewYRot(partialTick), 1.0f);
         }
@@ -642,8 +658,18 @@ public final class MapScreen extends UltScreen {
             int ry = y + i * RESULT_H;
             boolean hot = mx >= x && mx < x + w && my >= ry && my < ry + RESULT_H;
             g.fill(x, ry, x + w, ry + RESULT_H, hot ? 0xFF3A4150 : 0xFF22262D);
-            String label = r instanceof Waypoint w2 ? w2.name : ((SafeZone) r).name + " (zone)";
-            int color = 0xFF000000 | (r instanceof Waypoint w3 ? w3.color : ((SafeZone) r).color);
+            String label;
+            int color;
+            if (r instanceof AbstractClientPlayer p) {
+                label = p.getGameProfile().name() + " (player)";
+                color = com.ultpanda.ultmap.hud.MinimapHud.labelColor(p);
+            } else if (r instanceof Waypoint w2) {
+                label = w2.name;
+                color = 0xFF000000 | w2.color;
+            } else {
+                label = ((SafeZone) r).name + " (zone)";
+                color = 0xFF000000 | ((SafeZone) r).color;
+            }
             g.text(font, label, x + 4, ry + 2, color, false);
         }
     }
@@ -679,7 +705,7 @@ public final class MapScreen extends UltScreen {
         List<String> lines = new ArrayList<>();
         switch (mode) {
             case VIEW -> {
-                lines.add("Drag to move  |  Scroll to zoom  |  Click a zone to select it  |  Right-click to add a waypoint  |  C copies coordinates");
+                lines.add("Drag to move  |  Scroll to zoom  |  Click a zone to select it  |  Right-click: add a waypoint  |  Middle-click: party rally  |  C copies coordinates");
                 lines.add("Only areas you have been near are shown.");
             }
             case OUTLINE -> {
@@ -774,6 +800,14 @@ public final class MapScreen extends UltScreen {
             return true;
         }
 
+        if (event.button() == GLFW.GLFW_MOUSE_BUTTON_MIDDLE && mode == Mode.VIEW) {
+            int bx = Mth.floor(worldX(mx)), bz = Mth.floor(worldZ(my));
+            int ground = MapState.CACHE.surfaceY(bx, bz);
+            LocalPlayer p = Minecraft.getInstance().player;
+            int by = ground != Integer.MIN_VALUE ? ground + 1 : (p != null ? Mth.floor(p.getY()) : 64);
+            com.ultpanda.ultmap.party.Rally.send(bx, by, bz);
+            return true;
+        }
         if (event.button() == GLFW.GLFW_MOUSE_BUTTON_RIGHT) {
             switch (mode) {
                 case OUTLINE -> undoPoint();

@@ -89,6 +89,8 @@ public final class Settings {
     private static final int[] OLD_ZOOM_BLOCKS = {128, 64, 32};
     /** Choices for the "player nearby" alert, in blocks; 0 = off. */
     public static final int[] NEARBY_ALERT_CHOICES = {0, 25, 50, 100, 200};
+    /** "Party alerts" choices: warn when a party member's health drops to this percent (0 = alerts off). */
+    public static final int[] PARTY_ALERT_CHOICES = {0, 25, 40, 50};
     public static final int MIN_SIZE = 60, MAX_SIZE = 200;
     /** Floor bosses of the SAO mod (floors 13-30); more can be added with "Boss = mob I'm aiming at". */
     public static final List<String> DEFAULT_BOSS_ENTITIES = List.of(
@@ -157,6 +159,13 @@ public final class Settings {
      * sends one message with it instead of whispering each member. Only editable in settings.json.
      */
     public String partyChatCommand = "";
+    /** Party members' heads and dots are tinted by their health (green, yellow, red) instead of plain green. */
+    public boolean partyHealthColors = true;
+    /**
+     * Toast when a party member's health drops to this percent, goes down, comes online or goes offline.
+     * 0 = off. Uses only what the game already has: loaded players' health and the tab list.
+     */
+    public int partyAlertPercent = 25;
 
     /**
      * SAO boss markers: a "Boss Room" waypoint drops where you first see a boss (one of these entity ids),
@@ -266,6 +275,10 @@ public final class Settings {
         zoomBlocks = ZOOM_BLOCKS[(indexOf(ZOOM_BLOCKS, zoomBlocks) + 1) % ZOOM_BLOCKS.length];
     }
 
+    public void cyclePartyAlert() {
+        partyAlertPercent = PARTY_ALERT_CHOICES[(indexOf(PARTY_ALERT_CHOICES, partyAlertPercent) + 1) % PARTY_ALERT_CHOICES.length];
+    }
+
     public void cycleNearbyAlert() {
         nearbyAlertBlocks = NEARBY_ALERT_CHOICES[(indexOf(NEARBY_ALERT_CHOICES, nearbyAlertBlocks) + 1) % NEARBY_ALERT_CHOICES.length];
     }
@@ -337,6 +350,7 @@ public final class Settings {
         zoomIndex = null;
         zoomBlocks = nearest(ZOOM_BLOCKS, zoomBlocks);
         nearbyAlertBlocks = Math.max(0, Math.min(1000, nearbyAlertBlocks)); // any value typed into the file is fine
+        partyAlertPercent = Math.max(0, Math.min(90, partyAlertPercent));
         return this;
     }
 }

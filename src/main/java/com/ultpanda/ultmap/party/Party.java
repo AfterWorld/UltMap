@@ -4,6 +4,7 @@ import com.ultpanda.ultmap.Settings;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.multiplayer.PlayerInfo;
+import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.world.scores.PlayerTeam;
 import net.minecraft.world.scores.Scoreboard;
 
@@ -20,7 +21,7 @@ import java.util.List;
  * Only data the game already has: the tab list and the scoreboard teams the server sends.
  */
 public final class Party {
-    public static final int COLOR = 0xFF4CDB5A;
+    public static final int COLOR = PartyRules.HEALTHY;
     public static final PartyStore MANUAL = new PartyStore();
 
     private Party() {}
@@ -66,5 +67,47 @@ public final class Party {
         List<String> out = new ArrayList<>();
         for (String n : onlinePlayers()) if (isMember(n)) out.add(n);
         return out;
+    }
+
+    /** Health of a loaded player as 0..1, from the entity data the game already sends for players near you. */
+    public static double health(AbstractClientPlayer player) {
+        if (player.isDeadOrDying()) return 0;
+        return PartyRules.healthRatio(player.getHealth(), player.getMaxHealth());
+    }
+
+    /**
+     * Map color for a loaded player: 0 if they are not in your party, otherwise party green,
+     * or green / yellow / red by health when "Party health colors" is on.
+     */
+    public static int colorOf(AbstractClientPlayer player) {
+        if (!isMember(player.getGameProfile().name())) return 0;
+        if (!Settings.get().partyHealthColors) return COLOR;
+        return PartyRules.healthColor(health(player));
+    }
+
+    /** Color for a group of overlapping heads: the most hurt party member decides; 0 if none is in your party. */
+    public static int groupColor(Iterable<? extends AbstractClientPlayer> players) {
+        int color = 0;
+        double worst = 2;
+        for (AbstractClientPlayer p : players) {
+            int c = colorOf(p);
+            if (c == 0) continue;
+            double h = health(p);
+            if (h < worst) {
+                worst = h;
+                color = c;
+            }
+        }
+        return color;
+    }
+
+    /** The loaded player with this name, or null (too far away, other dimension or offline). */
+    public static AbstractClientPlayer loaded(String name) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null || name == null) return null;
+        for (AbstractClientPlayer p : mc.level.players()) {
+            if (p != mc.player && name.equalsIgnoreCase(p.getGameProfile().name())) return p;
+        }
+        return null;
     }
 }

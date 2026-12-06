@@ -3,6 +3,7 @@ package com.ultpanda.ultmap.share;
 import com.ultpanda.ultmap.MapState;
 import com.ultpanda.ultmap.Settings;
 import com.ultpanda.ultmap.party.Party;
+import com.ultpanda.ultmap.party.Rally;
 import com.ultpanda.ultmap.data.Waypoint;
 import com.ultpanda.ultmap.zone.SafeZone;
 import net.minecraft.client.Minecraft;
@@ -138,15 +139,20 @@ public final class ChatShare {
         List<String> codes = ShareCodes.find(text);
         if (codes.isEmpty()) return;
         String from = senderName(event.getSender());
-        if (Settings.get().sharesFromPartyOnly && (from == null || !Party.isMember(from))) return;
+        boolean fromParty = from != null && Party.isMember(from);
         for (String code : codes) {
-            if (RECENTLY_SENT.remove(code)) continue; // our own message echoed back
+            if (RECENTLY_SENT.contains(code)) continue; // our own message echoed back (once per whisper)
             ShareCodes.Bundle bundle;
             try {
                 bundle = ShareCodes.decode(code);
             } catch (IllegalArgumentException e) {
                 continue; // damaged or hostile code: ignore quietly
             }
+            if (Rally.isRally(bundle)) { // shown at once, but only from your party; never offered to save
+                if (fromParty) Rally.receive(from, bundle);
+                continue;
+            }
+            if (Settings.get().sharesFromPartyOnly && !fromParty) continue;
             if (MapState.PENDING_SHARES.size() >= MAX_PENDING) MapState.PENDING_SHARES.remove(0);
             MapState.PENDING_SHARES.add(new PendingShare(from, bundle));
             MapState.version++; // refresh open menus

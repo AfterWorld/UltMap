@@ -102,6 +102,16 @@ public final class Draw {
             ".###.###.",
             "..#.#.#..",
             "..#####.."};
+    private static final String[] FLAG = {
+            "#........",
+            "######...",
+            "########.",
+            "#########",
+            "########.",
+            "######...",
+            "#........",
+            "#........",
+            "##......."};
     private static final String[] GATE = {
             "#.#.#.#.#",
             "#########",
@@ -115,7 +125,8 @@ public final class Draw {
 
     /** Colored square with the waypoint's initials (or its boss / labyrinth icon), centered on (cx, cy). */
     public static void waypointIcon(GuiGraphicsExtractor g, Font font, Waypoint w, int cx, int cy) {
-        String[] bitmap = Waypoint.ICON_BOSS.equals(w.icon) ? SKULL : Waypoint.ICON_LABYRINTH.equals(w.icon) ? GATE : null;
+        String[] bitmap = Waypoint.ICON_BOSS.equals(w.icon) ? SKULL : Waypoint.ICON_LABYRINTH.equals(w.icon) ? GATE
+                : Waypoint.ICON_RALLY.equals(w.icon) ? FLAG : null;
         if (bitmap != null) {
             int x1 = cx - 6, y1 = cy - 6;
             g.fill(x1 - 1, y1 - 1, x1 + 14, y1 + 14, 0xFF000000);

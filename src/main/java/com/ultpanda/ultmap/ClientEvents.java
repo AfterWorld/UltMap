@@ -56,6 +56,8 @@ final class ClientEvents {
         BossMarkers.tick(level, player);
         ChatShare.tick();
         NearbyAlert.tick(mc, level, player);
+        com.ultpanda.ultmap.party.PartyWatch.tick(mc);
+        com.ultpanda.ultmap.party.Rally.tick();
         com.ultpanda.ultmap.web.WebMapSync.tick();
     }
 
@@ -87,6 +89,7 @@ final class ClientEvents {
         ZoneEvents.reset();
         BossMarkers.reset();
         ChatShare.clearQueue();
+        com.ultpanda.ultmap.party.Rally.reset();
     }
 
     private static void handleKeys(Minecraft mc, LocalPlayer player) {
@@ -102,6 +105,9 @@ final class ClientEvents {
         while (Keys.TOGGLE.consumeClick()) {
             s.enabled = !s.enabled;
             Settings.save();
+        }
+        while (Keys.RALLY.consumeClick()) {
+            com.ultpanda.ultmap.party.Rally.atCrosshair();
         }
         while (Keys.ADD_WAYPOINT.consumeClick()) {
             Waypoint w = new Waypoint();

@@ -4,23 +4,36 @@ import com.ultpanda.ultmap.BossMarkers;
 import com.ultpanda.ultmap.MapState;
 import com.ultpanda.ultmap.Settings;
 import com.ultpanda.ultmap.party.Party;
+import com.ultpanda.ultmap.party.PartyRules;
+import com.ultpanda.ultmap.share.ChatShare;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.network.chat.Component;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.function.Consumer;
 import java.util.function.Function;
 
 /**
  * Party & SAO tab: tick who is in your party (they show green, and "Send to party" goes to them),
  * plus the SAO options: compass bar, boss room markers and server safe-zone messages.
+ * The search box filters the player list; typing a full name that isn't online offers to add it anyway.
+ * "Find" opens the map on a party member, when the game has them loaded near you.
  */
 public final class PartyScreen extends UltScreen {
     private static final int COL_W = 200;
     private static final int ROW = 22, LIST_ROW = 22;
+    private static final int SEARCH_H = 24;
     private static int scroll;
+    private static String query = "";
     private String message;
+    private EditBox searchBox;
+    /** The search text changed: rebuild the rows on the next frame (never from inside the text box's own event). */
+    private boolean rowsDirty, keepSearchFocus;
 
     public PartyScreen() {
         super("Party & SAO");
@@ -36,22 +49,38 @@ public final class PartyScreen extends UltScreen {
     }
 
     private int listTop() {
-        return TOP + 20;
+        return TOP + 20 + SEARCH_H;
     }
 
     private int rowsPerPage() {
         return Math.max(1, (height - listTop() - 26) / LIST_ROW);
     }
 
-    /** Online players first, then party members you added who are offline. */
+    /**
+     * Online players first, then party members you added who are offline, filtered by the search box.
+     * A full player name that matches nobody comes first, so you can add someone who isn't online.
+     */
     private static List<String> rows() {
-        List<String> rows = new ArrayList<>(Party.onlinePlayers());
+        List<String> all = new ArrayList<>(Party.onlinePlayers());
         for (String n : Party.MANUAL.all()) {
-            boolean listed = false;
-            for (String r : rows) listed |= r.equalsIgnoreCase(n);
-            if (!listed) rows.add(n);
+            if (!containsIgnoreCase(all, n)) all.add(n);
         }
+        String q = query.trim().toLowerCase(Locale.ROOT);
+        if (q.isEmpty()) return all;
+        List<String> rows = new ArrayList<>();
+        for (String n : all) if (n.toLowerCase(Locale.ROOT).contains(q)) rows.add(n);
+        String typed = query.trim();
+        if (ChatShare.validPlayerName(typed) && !containsIgnoreCase(rows, typed)) rows.add(0, typed);
         return rows;
+    }
+
+    private static boolean containsIgnoreCase(List<String> list, String name) {
+        for (String s : list) if (s.equalsIgnoreCase(name)) return true;
+        return false;
+    }
+
+    private static boolean isOnline(String name) {
+        return containsIgnoreCase(Party.onlinePlayers(), name);
     }
 
     @Override
@@ -64,12 +93,17 @@ public final class PartyScreen extends UltScreen {
         button(left, y, COL_W, "Accept shares from: " + (s.sharesFromPartyOnly ? "Party only" : "Everyone"),
                 () -> change(st -> st.sharesFromPartyOnly = !st.sharesFromPartyOnly));
         y += ROW;
+        y = toggle(left, y, "Party health colors", st -> st.partyHealthColors, st -> st.partyHealthColors = !st.partyHealthColors);
+        button(left, y, COL_W, "Party alerts: " + (s.partyAlertPercent <= 0 ? "OFF" : "HP " + s.partyAlertPercent + "% + online"),
+                () -> change(Settings::cyclePartyAlert));
+        y += ROW;
         y = toggle(left, y, "Server safe-zone messages", st -> st.serverZoneMessages, st -> st.serverZoneMessages = !st.serverZoneMessages);
         y = toggle(left, y, "Auto boss room markers", st -> st.autoMarkBossRooms, st -> st.autoMarkBossRooms = !st.autoMarkBossRooms);
         Button boss = button(left, y, COL_W, "Boss = mob I'm aiming at", this::teach);
         boss.active = !standalone();
 
         if (standalone()) return;
+        addSearchBox();
         List<String> rows = rows();
         scroll = Math.max(0, Math.min(scroll, Math.max(0, rows.size() - rowsPerPage())));
         int right = width - 10;
@@ -83,7 +117,33 @@ public final class PartyScreen extends UltScreen {
                 MapState.version++;
             });
             b.active = !team;
+            AbstractClientPlayer loaded = Party.loaded(name);
+            Button find = button(right - 74 - 4 - 36, ly, 36, "Find", () -> {
+                AbstractClientPlayer now = Party.loaded(name);
+                if (now != null) MapScreen.openFocused(now);
+            });
+            find.active = loaded != null;
+            find.visible = isOnline(name);
             ly += LIST_ROW;
+        }
+    }
+
+    private void addSearchBox() {
+        int x = listX(), w = width - 10 - x;
+        searchBox = new EditBox(font, x, TOP + 18, w, BUTTON_H - 2, Component.literal("Search players"));
+        searchBox.setMaxLength(16);
+        searchBox.setHint(Component.literal("Search or type a name to add"));
+        searchBox.setValue(query);
+        searchBox.setResponder(v -> {
+            query = v;
+            scroll = 0;
+            rowsDirty = true;
+        });
+        addRenderableWidget(searchBox);
+        if (keepSearchFocus) {
+            keepSearchFocus = false;
+            setFocused(searchBox);
+            searchBox.setFocused(true);
         }
     }
 
@@ -117,31 +177,53 @@ public final class PartyScreen extends UltScreen {
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+        if (rowsDirty) {
+            rowsDirty = false;
+            keepSearchFocus = searchBox != null && searchBox.isFocused();
+            refresh();
+        }
         super.extractRenderState(g, mouseX, mouseY, partialTick);
         Settings s = Settings.get();
         int left = Math.max(10, width / 2 - COL_W - 6);
         g.text(font, "SAO", left, TOP + 8, 0xFFFFD866, true);
-        int y = TOP + 20 + 6 * ROW + 4;
+        int y = TOP + 20 + 8 * ROW + 4;
         y = wrap(g, "Boss Room drops where you first see a floor boss, or a boss bar appears in a labyrinth. "
                 + s.bossEntities.size() + " bosses known.", left, y, 0xFF9AA3B0);
         if (message != null) wrap(g, message, left, y + 4, 0xFF8FE08F);
 
         if (standalone()) return;
         int lx = listX();
-        g.text(font, "Party (green on the map)", lx, TOP + 8, 0xFFFFD866, true);
+        g.text(font, "Party (green on the map)", lx, TOP + 6, 0xFFFFD866, true);
         List<String> rows = rows();
         if (rows.isEmpty()) {
-            g.text(font, "Nobody else is online.", lx, listTop() + 6, 0xFF9AA3B0, false);
-            return;
+            g.text(font, query.isBlank() ? "Nobody else is online." : "No player matches.", lx, listTop() + 6, 0xFF9AA3B0, false);
         }
         int ly = listTop();
+        int nameW = width - 10 - 74 - 4 - 36 - 4 - lx;
         for (int i = scroll; i < rows.size() && i < scroll + rowsPerPage(); i++) {
             String name = rows.get(i);
             boolean member = Party.isMember(name);
-            g.text(font, name, lx, ly + 6, member ? Party.COLOR : 0xFFFFFFFF, true);
+            boolean online = isOnline(name);
+            AbstractClientPlayer loaded = Party.loaded(name);
+            String suffix = "";
+            int color = online ? 0xFFFFFFFF : 0xFF7A828E;
+            if (member) {
+                color = online ? Party.COLOR : 0xFF5C8F63;
+                if (loaded != null) {
+                    double h = Party.health(loaded);
+                    suffix = " " + Math.round(h * 100) + "%";
+                    if (s.partyHealthColors) color = PartyRules.healthColor(h);
+                } else if (!online) {
+                    suffix = " (offline)";
+                }
+            } else if (!online) {
+                suffix = " (offline)";
+            }
+            String text = font.plainSubstrByWidth(name, Math.max(20, nameW - font.width(suffix))) + suffix;
+            g.text(font, text, lx, ly + 6, color, true);
             ly += LIST_ROW;
         }
-        String hint = "Shares: Waypoints tab > Share > Send to my party.";
+        String hint = "Find works for players near you. Middle-click the map to rally.";
         g.text(font, hint, lx, height - 16, 0xFF9AA3B0, false);
     }
 
