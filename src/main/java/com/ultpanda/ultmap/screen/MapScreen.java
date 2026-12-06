@@ -36,7 +36,7 @@ import java.util.Locale;
 public final class MapScreen extends UltScreen {
     private enum Mode { VIEW, OUTLINE, NAMING, EDIT_SHAPE }
 
-    private static final float[] ZOOMS = {0.25f, 0.5f, 1f, 2f, 4f, 8f};
+    private static final float[] ZOOMS = {0.0625f, 0.125f, 0.25f, 0.5f, 1f, 2f, 4f, 8f};
     private static final int TEX_MARGIN = 128;
     private static final int TEX_MAX = 2048;
     private static final SmoothPainter PAINTER = new SmoothPainter();
@@ -45,7 +45,7 @@ public final class MapScreen extends UltScreen {
     private static final int HANDLE = 4;
 
     /** View state is remembered between openings. */
-    private static int zoomIndex = 3;
+    private static int zoomIndex = 5; // 2 GUI pixels per block
     private static double centerX, centerZ;
     private static Object pendingFocus;
 
@@ -511,8 +511,12 @@ public final class MapScreen extends UltScreen {
                 Clusters.Group<AbstractClientPlayer> group = groups.get(i);
                 Draw.head(g, group.first(), (int) group.x(), (int) group.y(), 10);
             }
-            com.ultpanda.ultmap.hud.NameLabels.draw(g, font, groups, p -> p.getGameProfile().name(), 10,
-                    new int[]{0, HEADER_H, width, height});
+            if (Settings.get().showPlayerNames) {
+                boolean distance = Settings.get().showPlayerDistance;
+                com.ultpanda.ultmap.hud.NameLabels.draw(g, font, groups,
+                        p -> com.ultpanda.ultmap.hud.MinimapHud.label(p, horizontalDistance(self, p), distance), 10,
+                        new int[]{0, HEADER_H, width, height});
+            }
             Draw.playerArrow(g, (float) screenX(self.getX()), (float) screenY(self.getZ()), self.getViewYRot(partialTick), 1.0f);
         }
 
@@ -529,8 +533,12 @@ public final class MapScreen extends UltScreen {
             if (other == self || other.isSpectator() || other.isInvisibleTo(self)) continue;
             others.add(other);
         }
-        others.sort(Comparator.comparingDouble(p -> Math.hypot(p.getX() - self.getX(), p.getZ() - self.getZ())));
+        others.sort(Comparator.comparingDouble(p -> horizontalDistance(self, p)));
         return Clusters.group(others, p -> screenX(p.getX()), p -> screenY(p.getZ()), 16);
+    }
+
+    private static double horizontalDistance(LocalPlayer self, AbstractClientPlayer other) {
+        return Math.hypot(other.getX() - self.getX(), other.getZ() - self.getZ());
     }
 
     /** Chunk lines (every 16 blocks), or region lines (every 512) when zoomed far out. */
@@ -644,7 +652,7 @@ public final class MapScreen extends UltScreen {
                     names.add("and " + (group.members().size() - 8) + " more");
                     break;
                 }
-                names.add(p.getGameProfile().name());
+                names.add(com.ultpanda.ultmap.hud.MinimapHud.label(p, horizontalDistance(self, p), Settings.get().showPlayerDistance));
             }
             int w = 0;
             for (String n : names) w = Math.max(w, font.width(n));

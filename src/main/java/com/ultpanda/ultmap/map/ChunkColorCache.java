@@ -34,7 +34,8 @@ public final class ChunkColorCache {
 
     private static final long RESCAN_AFTER_MS = 3000;
     private static final long SAVE_EVERY_MS = 30_000;
-    private static final int MAX_REGIONS = 64;
+    /** Regions kept in memory (each 512x512 blocks). Regions on screen are never dropped, so the zoomed-out big map can exceed this. */
+    private static final int MAX_REGIONS = 128;
 
     public static final class Entry {
         final int[] color = new int[256];     // RGB, 0 = nothing found

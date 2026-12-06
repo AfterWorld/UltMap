@@ -71,9 +71,14 @@ public final class Draw {
 
     /** A player's face (with hat layer) centered on (cx, cy), {@code size} GUI pixels wide, with a dark border. */
     public static void head(GuiGraphicsExtractor g, AbstractClientPlayer player, int cx, int cy, int size) {
+        head(g, player, cx, cy, size, 0xFF000000);
+    }
+
+    /** Same, with a chosen border color (the minimap uses a light one for players beyond its edge). */
+    public static void head(GuiGraphicsExtractor g, AbstractClientPlayer player, int cx, int cy, int size, int border) {
         Identifier skin = player.getSkin().body().texturePath();
         int x = cx - size / 2, y = cy - size / 2;
-        g.fill(x - 1, y - 1, x + size + 1, y + size + 1, 0xFF000000);
+        g.fill(x - 1, y - 1, x + size + 1, y + size + 1, border);
         g.blit(RenderPipelines.GUI_TEXTURED, skin, x, y, 8f, 8f, size, size, 8, 8, 64, 64, 0xFFFFFFFF);
         g.blit(RenderPipelines.GUI_TEXTURED, skin, x, y, 40f, 8f, size, size, 8, 8, 64, 64, 0xFFFFFFFF);
     }

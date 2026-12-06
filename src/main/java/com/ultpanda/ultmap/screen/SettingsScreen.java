@@ -34,33 +34,48 @@ public final class SettingsScreen extends UltScreen {
         // Left column: the minimap itself.
         int y = TOP + 20;
         y = toggle(left, y, "Minimap", st -> st.enabled, (st) -> st.enabled = !st.enabled);
-        net.minecraft.client.gui.components.Button move = button(left, y, COL_W, "Move / resize minimap...",
+        // Two half-width buttons share a row so everything still fits at GUI scale 4 (1080p "Auto").
+        int half = (COL_W - 4) / 2;
+        net.minecraft.client.gui.components.Button move = button(left, y, half, "Move minimap...",
                 () -> net.minecraft.client.Minecraft.getInstance().gui.setScreen(new LayoutScreen(this)));
         move.active = net.minecraft.client.Minecraft.getInstance().level != null; // needs the game behind it
+        button(left + COL_W - half, y, half, "Web map...",
+                () -> net.minecraft.client.Minecraft.getInstance().gui.setScreen(new WebMapScreen(this)));
         y += ROW;
         button(left, y, COL_W, "Shape: " + s.shape.label, () -> change(st -> st.shape = st.shape.next()));
         y += ROW;
         button(left, y, COL_W, "Quality: " + s.quality.label, () -> change(st -> st.quality = st.quality.next()));
         y += ROW;
         button(left, y, COL_W, "Zoom: " + s.zoomBlocks() + " blocks across (Z)",
-                () -> change(st -> st.zoomIndex = (st.zoomIndex + 1) % Settings.ZOOM_BLOCKS.length));
+                () -> change(Settings::cycleZoom));
         y += ROW;
         y = toggle(left, y, "Coordinates", st -> st.showCoords, st -> st.showCoords = !st.showCoords);
         y = toggle(left, y, "Biome name", st -> st.showBiome, st -> st.showBiome = !st.showBiome);
         y = toggle(left, y, "Zone name under map", st -> st.showZoneStatus, st -> st.showZoneStatus = !st.showZoneStatus);
-        y += 6;
-        button(left, y, COL_W, "Friends' web map...",
-                () -> net.minecraft.client.Minecraft.getInstance().gui.setScreen(new WebMapScreen(this)));
+        button(left, y, COL_W, "Nearby alert: " + (s.nearbyAlertBlocks > 0 ? s.nearbyAlertBlocks + " blocks" : "OFF"),
+                () -> change(Settings::cycleNearbyAlert));
 
         // Right column: what is drawn on top.
         y = TOP + 20;
         y = toggle(right, y, "Player heads", st -> st.showPlayers, st -> st.showPlayers = !st.showPlayers);
-        y = toggle(right, y, "Player names", st -> st.showPlayerNames, st -> st.showPlayerNames = !st.showPlayerNames);
+        // OFF -> names -> names with distance -> OFF
+        String names = !s.showPlayerNames ? "OFF" : s.showPlayerDistance ? "Names + distance" : "Names";
+        button(right, y, COL_W, "Player labels: " + names, () -> change(st -> {
+            if (!st.showPlayerNames) {
+                st.showPlayerNames = true;
+                st.showPlayerDistance = false;
+            } else if (!st.showPlayerDistance) {
+                st.showPlayerDistance = true;
+            } else {
+                st.showPlayerNames = false;
+            }
+        }));
+        y += ROW;
         y = toggle(right, y, "Waypoints on minimap", st -> st.showWaypoints, st -> st.showWaypoints = !st.showWaypoints);
         y = toggle(right, y, "Waypoint labels in world", st -> st.waypointLabelsInWorld, st -> st.waypointLabelsInWorld = !st.waypointLabelsInWorld);
         y = toggle(right, y, "Arrows to safe zones", st -> st.zoneArrows, st -> st.zoneArrows = !st.zoneArrows);
         y = toggle(right, y, "Zone borders in world", st -> st.zoneBordersInWorld, st -> st.zoneBordersInWorld = !st.zoneBordersInWorld);
-        y = toggle(right, y, "Sound on enter/leave", st -> st.zoneSound, st -> st.zoneSound = !st.zoneSound);
+        y = toggle(right, y, "Alert sounds", st -> st.zoneSound, st -> st.zoneSound = !st.zoneSound);
         y = toggle(right, y, "Chat message on enter/leave", st -> st.zoneChatMessage, st -> st.zoneChatMessage = !st.zoneChatMessage);
         toggle(right, y, "Death waypoints (keep " + s.deathWaypointsKept + ")", st -> st.deathWaypoints, st -> st.deathWaypoints = !st.deathWaypoints);
     }
