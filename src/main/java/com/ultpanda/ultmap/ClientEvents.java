@@ -26,10 +26,6 @@ final class ClientEvents {
     private static final DateTimeFormatter CLOCK = DateTimeFormatter.ofPattern("HH:mm");
     private static ClientLevel lastLevel;
     private static boolean deathHandled;
-    /** Where the player was on the last tick, to place the labyrinth marker on the floor they came from. */
-    private static double lastX, lastY, lastZ;
-    private static String lastDimension;
-    private static long lastSeenAt;
 
     private ClientEvents() {}
 
@@ -42,17 +38,7 @@ final class ClientEvents {
             if (lastLevel != null) leaveWorld();
             return;
         }
-        if (level != lastLevel) {
-            // The game may briefly have no level while switching dimensions, so remember the last one for a bit.
-            String from = System.currentTimeMillis() - lastSeenAt < 30_000 ? lastDimension : null;
-            enterLevel(level);
-            BossMarkers.dimensionChanged(from, lastX, lastY, lastZ, MapState.dimension);
-        }
-        lastX = player.getX();
-        lastY = player.getY();
-        lastZ = player.getZ();
-        lastDimension = MapState.dimension;
-        lastSeenAt = System.currentTimeMillis();
+        if (level != lastLevel) enterLevel(level);
 
         MapState.CACHE.tick();
         handleKeys(mc, player);

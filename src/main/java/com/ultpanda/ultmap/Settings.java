@@ -159,8 +159,8 @@ public final class Settings {
     public String partyChatCommand = "";
 
     /**
-     * SAO markers. A "Boss Room" waypoint drops where you first see a boss (one of these entity ids, or a
-     * boss bar while in a labyrinth), and a "Labyrinth" waypoint where you went into a floor's labyrinth.
+     * SAO boss markers: a "Boss Room" waypoint drops where you first see a boss (one of these entity ids),
+     * or where a boss bar appears while you are in a labyrinth.
      */
     public boolean autoMarkBossRooms = true;
     public List<String> bossEntities = new ArrayList<>(DEFAULT_BOSS_ENTITIES);

@@ -18,13 +18,9 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * SAO boss and labyrinth markers. The SAO mod builds boss doors from ordinary blocks and puts each
- * labyrinth in its own dimension, so instead of looking for special blocks UltMap:
- * <ul>
- *   <li>drops "Labyrinth" where you were standing on the floor when you went into a labyrinth dimension;</li>
- *   <li>drops "Boss Room" where you first see a floor boss the game has loaded near you, or where a boss bar
- *       appears while you are in a labyrinth.</li>
- * </ul>
+ * SAO boss markers. The SAO mod builds boss doors from ordinary blocks, so instead of looking for a
+ * special block UltMap drops "Boss Room" where you first see a floor boss the game has loaded near you,
+ * or where a boss bar appears while you are in a labyrinth (SAO labyrinths are their own dimensions).
  * Fair play: only what your game already has (your own position, mobs it loaded, boss bars it shows).
  */
 public final class BossMarkers {
@@ -46,15 +42,6 @@ public final class BossMarkers {
     /** SAO labyrinth dimensions have "labyrinth" in their id (e.g. "saomod:..._labyrinth_3"). */
     public static boolean isLabyrinth(String dimension) {
         return dimension != null && dimension.contains("labyrinth");
-    }
-
-    /** Called when the player changes dimension, with where they were standing just before. */
-    static void dimensionChanged(String from, double x, double y, double z, String to) {
-        if (!Settings.get().autoMarkBossRooms || from == null || from.isEmpty()) return;
-        if (!isLabyrinth(to) || isLabyrinth(from)) return;
-        if (mark(from, "Labyrinth", Waypoint.ICON_LABYRINTH, Palette.RGB[3], Mth.floor(x), Mth.floor(y), Mth.floor(z))) {
-            MapState.showToast("Labyrinth", "Entrance marked on your map", 0xFFB65CFF);
-        }
     }
 
     static void tick(ClientLevel level, LocalPlayer player) {

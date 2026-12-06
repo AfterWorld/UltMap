@@ -14,7 +14,7 @@ import java.util.function.Function;
 
 /**
  * Party & SAO tab: tick who is in your party (they show green, and "Send to party" goes to them),
- * plus the SAO options: compass bar, boss / labyrinth markers and server safe-zone messages.
+ * plus the SAO options: compass bar, boss room markers and server safe-zone messages.
  */
 public final class PartyScreen extends UltScreen {
     private static final int COL_W = 200;
@@ -65,7 +65,7 @@ public final class PartyScreen extends UltScreen {
                 () -> change(st -> st.sharesFromPartyOnly = !st.sharesFromPartyOnly));
         y += ROW;
         y = toggle(left, y, "Server safe-zone messages", st -> st.serverZoneMessages, st -> st.serverZoneMessages = !st.serverZoneMessages);
-        y = toggle(left, y, "Auto boss & labyrinth markers", st -> st.autoMarkBossRooms, st -> st.autoMarkBossRooms = !st.autoMarkBossRooms);
+        y = toggle(left, y, "Auto boss room markers", st -> st.autoMarkBossRooms, st -> st.autoMarkBossRooms = !st.autoMarkBossRooms);
         Button boss = button(left, y, COL_W, "Boss = mob I'm aiming at", this::teach);
         boss.active = !standalone();
 
@@ -123,7 +123,7 @@ public final class PartyScreen extends UltScreen {
         g.text(font, "SAO", left, TOP + 8, 0xFFFFD866, true);
         int y = TOP + 20 + 6 * ROW + 4;
         y = wrap(g, "Boss Room drops where you first see a floor boss, or a boss bar appears in a labyrinth. "
-                + "Labyrinth drops where you entered it. " + s.bossEntities.size() + " bosses known.", left, y, 0xFF9AA3B0);
+                + s.bossEntities.size() + " bosses known.", left, y, 0xFF9AA3B0);
         if (message != null) wrap(g, message, left, y + 4, 0xFF8FE08F);
 
         if (standalone()) return;
