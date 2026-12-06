@@ -46,7 +46,7 @@ public final class SettingsScreen extends UltScreen {
         y += ROW;
         button(left, y, COL_W, "Quality: " + s.quality.label, () -> change(st -> st.quality = st.quality.next()));
         y += ROW;
-        button(left, y, COL_W, "Zoom: " + s.zoomBlocks() + " blocks across (Z)",
+        button(left, y, COL_W, "Zoom: " + s.zoomBlocks() + " blocks across (" + com.ultpanda.ultmap.Keys.label(com.ultpanda.ultmap.Keys.ZOOM) + ")",
                 () -> change(Settings::cycleZoom));
         y += ROW;
         y = toggle(left, y, "Coordinates", st -> st.showCoords, st -> st.showCoords = !st.showCoords);

@@ -20,12 +20,16 @@ import java.util.List;
  *
  * Fair play: health, distance and direction only for members the game has loaded near you. Members who are
  * online but further away show "far"; members you added who are offline show "offline".
+ *
+ * With the SAO mod loaded the panel is off by default (SAO has its own party list with HP bars and direction
+ * markers); switched on, it sits on the right edge under the minimap, clear of SAO's party list top-left.
  */
 public final class PartyPanel {
     /** SAO parties hold 8, so this never needs to scroll. */
     private static final int MAX_ROWS = PartyRules.MAX_PARTY_TEAM;
     private static final int W = 110, PAD = 3, BAR_H = 3;
     private static final int OFFLINE = 0xFF7A828E, FAR = 0xFFB8C0CC;
+    private static final boolean SAO_MOD = Settings.SAO_MOD;
 
     private PartyPanel() {}
 
@@ -35,16 +39,17 @@ public final class PartyPanel {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer self = mc.player;
         Settings s = Settings.get();
-        if (self == null || mc.level == null || mc.gui.hud.isHidden() || !s.partyPanel) return;
+        if (self == null || mc.level == null || mc.gui.hud.isHidden() || !s.partyPanelOn()) return;
 
         List<Row> rows = rows();
         if (rows.isEmpty()) return;
         Font font = mc.font;
         boolean bars = s.partyPanelHealth, distance = s.partyPanelDistance, arrows = s.partyPanelArrows;
         int rowH = Draw.LINE_H + 2 + (bars ? BAR_H + 2 : 0);
-        int screenH = mc.getWindow().getGuiScaledHeight();
+        int screenW = mc.getWindow().getGuiScaledWidth(), screenH = mc.getWindow().getGuiScaledHeight();
         int h = PAD * 2 + Draw.LINE_H + 2 + rows.size() * rowH;
-        int x = 4, y = Math.max(4, screenH / 3 - h / 2);
+        int[] pos = position(screenW, screenH, h, s);
+        int x = pos[0], y = pos[1];
 
         float partial = delta.getGameTimeDeltaPartialTick(true);
         double heading = CompassMath.heading(self.getViewYRot(partial));
@@ -95,6 +100,22 @@ public final class PartyPanel {
             }
             ry += rowH;
         }
+    }
+
+    /**
+     * Top-left corner of the panel. Without SAO: left edge, a third of the way down. With SAO: right edge,
+     * just under the minimap if it is on the right (or above it if there is no room below), else right-middle.
+     */
+    static int[] position(int screenW, int screenH, int h, Settings s) {
+        if (!SAO_MOD) return new int[]{4, Math.max(4, screenH / 3 - h / 2)};
+        int x = screenW - W - 4;
+        MinimapLayout m = MinimapLayout.compute(screenW, screenH, s);
+        boolean mapOnRight = s.enabled && m.x() + m.size() / 2 > screenW / 2;
+        if (!mapOnRight) return new int[]{x, Math.max(4, screenH / 2 - h / 2)};
+        int below = m.y() + m.size() + m.infoHeight() + 6;
+        if (below + h <= screenH - 4) return new int[]{x, below};
+        int above = m.y() - 10 - h;
+        return new int[]{x, Math.max(4, above)};
     }
 
     /** Loaded members first (nearest first), then online but far, then offline. */

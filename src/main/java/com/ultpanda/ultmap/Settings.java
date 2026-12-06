@@ -168,6 +168,13 @@ public final class Settings {
     public int partyAlertPercent = 25;
     /** Party panel on the left of the screen (see hud/PartyPanel.java), and which parts it shows. */
     public boolean partyPanel = true;
+    /**
+     * With the SAO mod loaded, SAO's own party list (HP bars, direction markers) already covers this, so the
+     * panel is off unless switched on here. Separate from {@link #partyPanel} so that choice survives either way.
+     */
+    public boolean partyPanelWithSao = false;
+    /** One-time SAO layout tweak done (minimap moved below SAO's quest tracker). */
+    public boolean saoLayoutDone = false;
     public boolean partyPanelHealth = true;
     public boolean partyPanelDistance = true;
     public boolean partyPanelArrows = true;
@@ -280,6 +287,33 @@ public final class Settings {
         zoomBlocks = ZOOM_BLOCKS[(indexOf(ZOOM_BLOCKS, zoomBlocks) + 1) % ZOOM_BLOCKS.length];
     }
 
+    public static final boolean SAO_MOD = net.neoforged.fml.ModList.get().isLoaded("saomod");
+
+    /** Whether the party panel shows (SAO has its own party list, so there it has its own switch). */
+    public boolean partyPanelOn() {
+        return SAO_MOD ? partyPanelWithSao : partyPanel;
+    }
+
+    public void togglePartyPanel() {
+        if (SAO_MOD) partyPanelWithSao = !partyPanelWithSao;
+        else partyPanel = !partyPanel;
+    }
+
+    /**
+     * Once, with SAO loaded: a minimap on the right side moves down to 45% so SAO's quest tracker
+     * (top-right, grows ~25 px per tracked quest) never runs into it. Later moves by the player are kept.
+     */
+    void applySaoLayout() {
+        if (!SAO_MOD || saoLayoutDone) return;
+        saoLayoutDone = true;
+        if (posX < 0 || posY < 0) { // fresh install: top-right by default
+            posX = 1;
+            posY = 0.45;
+        } else if (posX >= 0.5 && posY < 0.45) {
+            posY = 0.45;
+        }
+    }
+
     public void cyclePartyAlert() {
         partyAlertPercent = PARTY_ALERT_CHOICES[(indexOf(PARTY_ALERT_CHOICES, partyAlertPercent) + 1) % PARTY_ALERT_CHOICES.length];
     }
@@ -316,6 +350,7 @@ public final class Settings {
         } catch (Exception e) {
             UltMap.LOGGER.warn("Could not read {}, using defaults", file, e);
         }
+        instance.applySaoLayout();
         save();
     }
 

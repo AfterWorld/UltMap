@@ -28,6 +28,39 @@ public final class WaypointsScreen extends UltScreen {
         return Tab.WAYPOINTS;
     }
 
+    /**
+     * Copies this server's waypoints from SAO's or Xaero's files on this computer (skipping ones you already
+     * have). Only multiplayer: both mods file them by server address.
+     */
+    private void importFrom(boolean sao) {
+        Minecraft mc = Minecraft.getInstance();
+        String from = sao ? "SAO" : "Xaero's Minimap";
+        var server = mc.getCurrentServer();
+        if (server == null) {
+            MapState.showBanner("Importing works on a server: " + from + " files waypoints by server address.", 0xFFFF8A80);
+            return;
+        }
+        var address = net.minecraft.client.multiplayer.resolver.ServerAddress.parseString(server.ip);
+        java.nio.file.Path gameDir = net.neoforged.fml.loading.FMLPaths.GAMEDIR.get();
+        List<Waypoint> found;
+        try {
+            found = sao ? com.ultpanda.ultmap.data.ExternalWaypoints.readSao(gameDir, address.getHost(), address.getPort())
+                    : com.ultpanda.ultmap.data.ExternalWaypoints.readXaero(gameDir, address.getHost(), address.getPort());
+        } catch (Exception e) {
+            com.ultpanda.ultmap.UltMap.LOGGER.warn("Could not read {} waypoints", from, e);
+            MapState.showBanner("Could not read " + from + " waypoints (see the log).", 0xFFFF8A80);
+            return;
+        }
+        if (found.isEmpty()) {
+            MapState.showBanner("No " + from + " waypoints found for this server.", 0xFFFF8A80);
+            return;
+        }
+        int[] r = Importer.add(new com.ultpanda.ultmap.share.ShareCodes.Bundle(found, List.of()));
+        MapState.showBanner("Imported " + r[0] + " " + from + " waypoints" + (r[1] > 0 ? " (" + r[1] + " you already had)" : "") + ".",
+                0xFF8FE08F);
+        refresh();
+    }
+
     private int listTop() {
         return TOP + 30 + MapState.PENDING_SHARES.size() * SHARE_ROW_H;
     }
@@ -38,8 +71,12 @@ public final class WaypointsScreen extends UltScreen {
 
     @Override
     protected void addContent() {
-        button(10, TOP + 4, 150, "Add at My Position (B)", this::addAtPlayer);
+        String key = com.ultpanda.ultmap.Keys.ADD_WAYPOINT.isUnbound() ? ""
+                : " (" + com.ultpanda.ultmap.Keys.ADD_WAYPOINT.getTranslatedKeyMessage().getString() + ")";
+        button(10, TOP + 4, 150, "Add at My Position" + key, this::addAtPlayer);
         button(164, TOP + 4, 70, "Codes", () -> Minecraft.getInstance().gui.setScreen(new CodesScreen(this)));
+        button(238, TOP + 4, 80, "Import SAO", () -> importFrom(true));
+        button(322, TOP + 4, 86, "Import Xaero", () -> importFrom(false));
         addPendingShareButtons(TOP + 30);
 
         List<Waypoint> list = MapState.WAYPOINTS.all();
