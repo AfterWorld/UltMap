@@ -210,22 +210,29 @@ public final class MinimapHud {
         for (int i = groups.size() - 1; i >= 0; i--) { // nearest drawn last, on top
             Clusters.Group<PlayerMark> group = groups.get(i);
             PlayerMark m = group.first();
-            boolean party = false;
-            for (PlayerMark member : group.members()) party |= Party.isMember(member.player().getGameProfile().name());
+            List<AbstractClientPlayer> players = new ArrayList<>();
+            for (PlayerMark member : group.members()) players.add(member.player());
+            int party = Party.groupColor(players); // 0 = nobody in the group is in your party
             int gx = (int) group.x(), gy = (int) group.y();
             if (dots) {
-                Draw.dot(g, gx, gy, m.edge() ? 2 : 3, party ? Party.COLOR : 0xFFFFFFFF);
+                Draw.dot(g, gx, gy, m.edge() ? 2 : 3, party != 0 ? party : 0xFFFFFFFF);
             } else if (m.edge()) {
-                Draw.head(g, m.player(), gx, gy, edgeHead, party ? Party.COLOR : 0xFFD8DEE8);
+                Draw.head(g, m.player(), gx, gy, edgeHead, party != 0 ? party : 0xFFD8DEE8);
             } else {
-                Draw.head(g, m.player(), gx, gy, headSize, party ? Party.COLOR : 0xFF000000);
+                Draw.head(g, m.player(), gx, gy, headSize, party != 0 ? party : 0xFF000000);
             }
         }
         if (names) {
             int[] bounds = {view.x() + 1, view.y() + 1, view.x() + view.size() - 1, view.y() + view.size() - 1};
             NameLabels.draw(g, font, groups, m -> label(m.player(), m.dist(), distance), headSize, bounds,
-                    m -> Party.isMember(m.player().getGameProfile().name()) ? Party.COLOR : 0xFFFFFFFF);
+                    m -> labelColor(m.player()));
         }
+    }
+
+    /** Name label color: the party / health color, or white for everyone else. */
+    public static int labelColor(AbstractClientPlayer player) {
+        int c = Party.colorOf(player);
+        return c != 0 ? c : 0xFFFFFFFF;
     }
 
     /** "Steve" or "Steve 42m". */

@@ -3,5 +3,6 @@
   "key.ultmap.menu": "Open UltMap Menu (Map, Zones, Waypoints, Settings)",
   "key.ultmap.zoom": "Minimap Zoom",
   "key.ultmap.add_waypoint": "Add Waypoint Here",
-  "key.ultmap.toggle": "Show / Hide Minimap"
+  "key.ultmap.toggle": "Show / Hide Minimap",
+  "key.ultmap.rally": "Party Rally (where I'm looking)"
 }

@@ -17,6 +17,8 @@ public final class Keys {
     public static final KeyMapping ZOOM = key("key.ultmap.zoom", GLFW.GLFW_KEY_Z);
     public static final KeyMapping ADD_WAYPOINT = key("key.ultmap.add_waypoint", GLFW.GLFW_KEY_B);
     public static final KeyMapping TOGGLE = key("key.ultmap.toggle", GLFW.GLFW_KEY_UNKNOWN);
+    /** Unbound by default so it can't clash with the modpack; set it in Controls. */
+    public static final KeyMapping RALLY = key("key.ultmap.rally", GLFW.GLFW_KEY_UNKNOWN);
 
     private Keys() {}
 
@@ -30,5 +32,6 @@ public final class Keys {
         event.register(ZOOM);
         event.register(ADD_WAYPOINT);
         event.register(TOGGLE);
+        event.register(RALLY);
     }
 }

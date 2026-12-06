@@ -16,17 +16,23 @@ public final class Waypoint {
 
     public static final String ICON_BOSS = "boss";
     public static final String ICON_LABYRINTH = "labyrinth";
+    /**
+     * A party rally point (flag icon). Rallies are temporary: they expire after a few minutes and are never
+     * loaded back from disk, so they can't pile up. Not offered in the editor's icon list.
+     */
+    public static final String ICON_RALLY = "rally";
     /** Order the editor's "Icon" button cycles through (null = the name's initials). */
     public static final String[] ICONS = {null, ICON_BOSS, ICON_LABYRINTH};
 
     /** Only known icon names survive (codes from other players are untrusted). */
     public static String validIcon(String icon) {
-        return ICON_BOSS.equals(icon) || ICON_LABYRINTH.equals(icon) ? icon : null;
+        return ICON_BOSS.equals(icon) || ICON_LABYRINTH.equals(icon) || ICON_RALLY.equals(icon) ? icon : null;
     }
 
     public static String iconLabel(String icon) {
         if (ICON_BOSS.equals(icon)) return "Boss room";
         if (ICON_LABYRINTH.equals(icon)) return "Labyrinth";
+        if (ICON_RALLY.equals(icon)) return "Rally";
         return "Letters";
     }
 
@@ -35,6 +41,10 @@ public final class Waypoint {
             if (java.util.Objects.equals(ICONS[i], validIcon(icon))) return ICONS[(i + 1) % ICONS.length];
         }
         return null;
+    }
+
+    public boolean isRally() {
+        return ICON_RALLY.equals(icon);
     }
 
     public boolean isValid() {

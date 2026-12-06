@@ -117,11 +117,12 @@ public final class CompassBar {
             for (AbstractClientPlayer other : mc.level.players()) {
                 if (other == player || other.isSpectator() || other.isInvisibleTo(player)) continue;
                 String name = other.getGameProfile().name();
-                if (!Party.isMember(name)) continue;
+                int color = Party.colorOf(other);
+                if (color == 0) continue;
                 double ox = Mth.lerp(partial, other.xOld, other.getX()), oz = Mth.lerp(partial, other.zOld, other.getZ());
                 double rel = CompassMath.relative(CompassMath.bearing(ox - px, oz - pz), heading);
                 if (Math.abs(rel) > SPAN / 2 - 4) continue;
-                Draw.dot(g, (int) Math.round(cx + rel * ppd), markY, 2, Party.COLOR);
+                Draw.dot(g, (int) Math.round(cx + rel * ppd), markY, 2, color);
                 if (Math.abs(rel) < bestRel) {
                     bestRel = Math.abs(rel);
                     centerLabel = name + "  " + Draw.distance(Math.hypot(ox - px, oz - pz));

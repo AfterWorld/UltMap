@@ -47,6 +47,16 @@ public class JsonListStore<T> {
         save();
     }
 
+    /** Adds without saving, for temporary items the load filter drops anyway (e.g. rally points). */
+    public void addTemporary(T item) {
+        items.add(item);
+    }
+
+    /** Removes without saving. */
+    public void removeTemporary(T item) {
+        items.remove(item);
+    }
+
     public void remove(T item) {
         items.remove(item);
         save();
