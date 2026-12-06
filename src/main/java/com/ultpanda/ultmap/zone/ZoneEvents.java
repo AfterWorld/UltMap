@@ -15,6 +15,7 @@ import net.neoforged.neoforge.client.event.ClientChatReceivedEvent;
 public final class ZoneEvents {
     private static final int LEAVE_COLOR = 0xFFFFB74D;
     private static final long DEDUPE_MS = 4000;
+    private static final boolean SAO_MOD = net.neoforged.fml.ModList.get().isLoaded("saomod");
     private static Boolean lastEntering;
     private static long lastAt;
 
@@ -56,6 +57,8 @@ public final class ZoneEvents {
 
         Minecraft mc = Minecraft.getInstance();
         Settings s = Settings.get();
+        // The SAO mod already shows its own "<Town> / Safe Zone" banner on the way in, but nothing on the way out.
+        if (entering && SAO_MOD) return;
         String title = entering ? (name == null ? "Safe Zone" : name) : "Leaving Safe Zone";
         String subtitle = entering ? "Entering Safe Zone" : name == null ? "" : name;
         if (s.sao()) {
