@@ -22,6 +22,7 @@ public final class WaypointEditScreen extends Screen {
     private String name, xs, ys, zs;
     private int color;
     private boolean web;
+    private String icon;
     private boolean confirmDelete;
     private String error;
 
@@ -36,6 +37,7 @@ public final class WaypointEditScreen extends Screen {
         this.zs = String.valueOf(target.z);
         this.color = target.color;
         this.web = target.web;
+        this.icon = Waypoint.validIcon(target.icon);
     }
 
     @Override
@@ -59,6 +61,12 @@ public final class WaypointEditScreen extends Screen {
             clearWidgets();
             init();
         }).bounds(cx + 2, y, 98, 20).build());
+        y += 24;
+        addRenderableWidget(Button.builder(Component.literal("Icon: " + Waypoint.iconLabel(icon)), b -> {
+            icon = Waypoint.nextIcon(icon);
+            clearWidgets();
+            init();
+        }).bounds(cx - 100, y, 200, 20).build());
         y += 28;
         addRenderableWidget(Button.builder(Component.literal("Save"), b -> save()).bounds(cx - 100, y, 64, 20).build());
         addRenderableWidget(Button.builder(Component.literal("Cancel"), b -> back()).bounds(cx - 32, y, 64, 20).build());
@@ -93,6 +101,7 @@ public final class WaypointEditScreen extends Screen {
         target.z = z;
         target.color = color;
         target.web = web;
+        target.icon = icon;
         if (isNew) {
             MapState.WAYPOINTS.add(target);
         } else {
@@ -145,8 +154,9 @@ public final class WaypointEditScreen extends Screen {
         Waypoint preview = new Waypoint();
         preview.name = name;
         preview.color = color;
+        preview.icon = icon;
         Draw.waypointIcon(g, font, preview, cx + 112, y + 10);
-        if (error != null) g.text(font, error, cx - font.width(error) / 2, y + 120, 0xFFFF6B6B, true);
+        if (error != null) g.text(font, error, cx - font.width(error) / 2, y + 144, 0xFFFF6B6B, true);
     }
 
     @Override

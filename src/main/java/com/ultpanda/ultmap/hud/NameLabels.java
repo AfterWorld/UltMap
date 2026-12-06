@@ -35,6 +35,12 @@ public final class NameLabels {
      */
     public static <T> void draw(GuiGraphicsExtractor g, Font font, List<Clusters.Group<T>> groups,
                                 Function<T, String> name, int headSize, int[] bounds) {
+        draw(g, font, groups, name, headSize, bounds, m -> 0xFFFFFFFF);
+    }
+
+    /** Same, with each player's name in its own color (party members are green). */
+    public static <T> void draw(GuiGraphicsExtractor g, Font font, List<Clusters.Group<T>> groups,
+                                Function<T, String> name, int headSize, int[] bounds, Function<T, Integer> colorOf) {
         List<int[]> placed = new ArrayList<>();
         int lineH = Draw.LINE_H + 1;
         for (Clusters.Group<T> group : groups) {
@@ -58,7 +64,7 @@ public final class NameLabels {
             boolean hasMore = group.members().size() > MAX_LISTED; // last line is "and N more"
             for (int i = 0; i < lines.size(); i++) {
                 String l = lines.get(i);
-                int color = hasMore && i == lines.size() - 1 ? 0xFFB8BEC8 : 0xFFFFFFFF;
+                int color = hasMore && i == lines.size() - 1 ? 0xFFB8BEC8 : colorOf.apply(group.members().get(i));
                 g.text(font, l, (spot[0] + spot[2]) / 2 - font.width(l) / 2, ty, color, false);
                 ty += lineH;
             }

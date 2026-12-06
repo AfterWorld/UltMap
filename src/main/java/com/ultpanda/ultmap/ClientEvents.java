@@ -4,14 +4,14 @@ import com.ultpanda.ultmap.data.Palette;
 import com.ultpanda.ultmap.data.Waypoint;
 import com.ultpanda.ultmap.data.WorldKeys;
 import com.ultpanda.ultmap.screen.UltScreen;
+import com.ultpanda.ultmap.party.Party;
+import com.ultpanda.ultmap.share.ChatShare;
 import com.ultpanda.ultmap.zone.SafeZone;
+import com.ultpanda.ultmap.zone.ZoneEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.DeathScreen;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
-import net.minecraft.network.chat.Component;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.neoforged.fml.loading.FMLPaths;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
@@ -26,6 +26,10 @@ final class ClientEvents {
     private static final DateTimeFormatter CLOCK = DateTimeFormatter.ofPattern("HH:mm");
     private static ClientLevel lastLevel;
     private static boolean deathHandled;
+    /** Where the player was on the last tick, to place the labyrinth marker on the floor they came from. */
+    private static double lastX, lastY, lastZ;
+    private static String lastDimension;
+    private static long lastSeenAt;
 
     private ClientEvents() {}
 
@@ -38,7 +42,17 @@ final class ClientEvents {
             if (lastLevel != null) leaveWorld();
             return;
         }
-        if (level != lastLevel) enterLevel(level);
+        if (level != lastLevel) {
+            // The game may briefly have no level while switching dimensions, so remember the last one for a bit.
+            String from = System.currentTimeMillis() - lastSeenAt < 30_000 ? lastDimension : null;
+            enterLevel(level);
+            BossMarkers.dimensionChanged(from, lastX, lastY, lastZ, MapState.dimension);
+        }
+        lastX = player.getX();
+        lastY = player.getY();
+        lastZ = player.getZ();
+        lastDimension = MapState.dimension;
+        lastSeenAt = System.currentTimeMillis();
 
         MapState.CACHE.tick();
         handleKeys(mc, player);
@@ -52,7 +66,9 @@ final class ClientEvents {
         if (changed) MapState.minimapDirty = true;
 
         trackDeath(mc, player);
-        trackZone(mc, player);
+        trackZone(player);
+        BossMarkers.tick(level, player);
+        ChatShare.tick();
         NearbyAlert.tick(mc, level, player);
         com.ultpanda.ultmap.web.WebMapSync.tick();
     }
@@ -64,11 +80,14 @@ final class ClientEvents {
         MapState.caveMode = MapState.dimension.equals("minecraft:the_nether");
         MapState.ZONES.load(worldKey);
         MapState.WAYPOINTS.load(worldKey);
+        Party.MANUAL.load(worldKey);
         MapState.CACHE.open(FMLPaths.GAMEDIR.get().resolve(UltMap.MODID).resolve("maps")
                 .resolve(worldKey).resolve(WorldKeys.safe(MapState.dimension)));
         MapState.currentZone = null;
         MapState.minimapDirty = true;
         NearbyAlert.reset();
+        ZoneEvents.reset();
+        BossMarkers.reset();
     }
 
     private static void leaveWorld() {
@@ -76,8 +95,12 @@ final class ClientEvents {
         MapState.CACHE.close();
         MapState.ZONES.unload();
         MapState.WAYPOINTS.unload();
+        Party.MANUAL.unload();
         MapState.currentZone = null;
         NearbyAlert.reset();
+        ZoneEvents.reset();
+        BossMarkers.reset();
+        ChatShare.clearQueue();
     }
 
     private static void handleKeys(Minecraft mc, LocalPlayer player) {
@@ -137,29 +160,12 @@ final class ClientEvents {
         }
     }
 
-    private static void trackZone(Minecraft mc, LocalPlayer player) {
+    private static void trackZone(LocalPlayer player) {
         // Zone outlines use block positions; shift by half a block so the player's block center lines up.
         SafeZone zone = MapState.ZONES.zoneAt(MapState.dimension, player.getX() - 0.5, player.getZ() - 0.5);
         SafeZone previous = MapState.currentZone;
         if (zone == previous) return;
         MapState.currentZone = zone;
-
-        Settings s = Settings.get();
-        String text;
-        int color;
-        if (zone != null) {
-            text = "Entered safe zone: " + zone.name;
-            color = 0xFF000000 | zone.color;
-        } else {
-            text = "Left safe zone: " + previous.name;
-            color = 0xFFFFB74D;
-        }
-        MapState.showBanner(text, color);
-        if (s.zoneSound) {
-            mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_CHIME, zone != null ? 1.4f : 0.9f));
-        }
-        if (s.zoneChatMessage) {
-            mc.gui.hud.getChat().addClientSystemMessage(Component.literal("[UltMap] " + text));
-        }
+        ZoneEvents.drawnZoneChanged(zone, previous);
     }
 }

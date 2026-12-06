@@ -1,6 +1,8 @@
 package com.ultpanda.ultmap.share;
 
 import com.ultpanda.ultmap.MapState;
+import com.ultpanda.ultmap.Settings;
+import com.ultpanda.ultmap.party.Party;
 import com.ultpanda.ultmap.data.Waypoint;
 import com.ultpanda.ultmap.zone.SafeZone;
 import net.minecraft.client.Minecraft;
@@ -68,12 +70,75 @@ public final class ChatShare {
         while (RECENTLY_SENT.size() > 20) RECENTLY_SENT.removeFirst();
     }
 
+    // ------------------------------------------------------------------ party
+
+    /** Whispers waiting to go out, one at a time, so the server's spam filter never kicks us. */
+    private static final Deque<String[]> QUEUE = new ArrayDeque<>();
+    private static final int WHISPER_GAP_TICKS = 25;
+    private static int cooldown;
+
+    /**
+     * Sends to the party: one message with the party chat command if one is set in settings.json,
+     * otherwise a whisper to each party member who is online. Returns how many got it (0 = nobody / failed).
+     */
+    public static int sendToParty(String message) {
+        ClientPacketListener connection = Minecraft.getInstance().getConnection();
+        if (connection == null) return 0;
+        List<String> members = Party.onlineMembers();
+        if (members.isEmpty()) return 0;
+        String command = Settings.get().partyChatCommand;
+        if (!command.isEmpty()) {
+            if (command.length() + 1 + message.length() > CHAT_LIMIT) return 0;
+            for (String code : ShareCodes.find(message)) remember(code);
+            connection.sendCommand(command + " " + message);
+            return members.size();
+        }
+        int queued = 0;
+        for (String name : members) {
+            if (!validPlayerName(name) || sentLength(message, name) > CHAT_LIMIT) continue;
+            QUEUE.addLast(new String[]{name, message});
+            queued++;
+        }
+        for (String code : ShareCodes.find(message)) remember(code);
+        return queued;
+    }
+
+    /** Longest party member name decides whether a party whisper fits in chat. */
+    public static boolean fitsForParty(String message) {
+        String command = Settings.get().partyChatCommand;
+        if (!command.isEmpty()) return command.length() + 1 + message.length() <= CHAT_LIMIT;
+        return sentLength(message, "x".repeat(16)) <= CHAT_LIMIT;
+    }
+
+    /** Called every client tick: sends the next queued whisper. */
+    public static void tick() {
+        if (cooldown > 0) {
+            cooldown--;
+            return;
+        }
+        String[] next = QUEUE.pollFirst();
+        if (next == null) return;
+        ClientPacketListener connection = Minecraft.getInstance().getConnection();
+        if (connection == null) {
+            QUEUE.clear();
+            return;
+        }
+        connection.sendCommand("msg " + next[0] + " " + next[1]);
+        cooldown = WHISPER_GAP_TICKS;
+    }
+
+    public static void clearQueue() {
+        QUEUE.clear();
+        cooldown = 0;
+    }
+
     /** Every chat message: look for UltMap codes and offer them in the menu. */
     public static void onChat(ClientChatReceivedEvent event) {
         String text = event.getMessage().getString();
         List<String> codes = ShareCodes.find(text);
         if (codes.isEmpty()) return;
         String from = senderName(event.getSender());
+        if (Settings.get().sharesFromPartyOnly && (from == null || !Party.isMember(from))) return;
         for (String code : codes) {
             if (RECENTLY_SENT.remove(code)) continue; // our own message echoed back
             ShareCodes.Bundle bundle;

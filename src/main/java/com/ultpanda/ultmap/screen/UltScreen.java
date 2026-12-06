@@ -8,10 +8,10 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
-/** The Y menu: one screen per tab (Map, Safe Zones, Waypoints, Settings) sharing a tab bar. */
+/** The Y menu: one screen per tab (Map, Safe Zones, Waypoints, Party & SAO, Settings) sharing a tab bar. */
 public abstract class UltScreen extends Screen {
     public enum Tab {
-        MAP("Map"), ZONES("Safe Zones"), WAYPOINTS("Waypoints"), SETTINGS("Settings");
+        MAP("Map"), ZONES("Safe Zones"), WAYPOINTS("Waypoints"), PARTY("Party & SAO"), SETTINGS("Settings");
 
         final String label;
 
@@ -62,6 +62,7 @@ public abstract class UltScreen extends Screen {
             case MAP -> new MapScreen();
             case ZONES -> new ZonesScreen();
             case WAYPOINTS -> new WaypointsScreen();
+            case PARTY -> new PartyScreen();
             case SETTINGS -> new SettingsScreen();
         };
     }

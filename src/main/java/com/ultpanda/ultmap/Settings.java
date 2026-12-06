@@ -7,6 +7,9 @@ import net.neoforged.fml.loading.FMLPaths;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
 
 /**
  * Player settings, changed in the Y menu's Settings tab and stored as JSON in config/ultmap/settings.json.
@@ -41,6 +44,28 @@ public final class Settings {
         }
     }
 
+    /** Classic = the plain square/round minimap; SAO = round minimap with a glowing ring and SAO-style toasts. */
+    public enum HudStyle {
+        CLASSIC("Classic"), SAO("SAO");
+
+        public final String label;
+
+        HudStyle(String label) {
+            this.label = label;
+        }
+    }
+
+    /** How other players are drawn on the maps. */
+    public enum PlayerIcons {
+        HEADS("Heads"), DOTS("Dots");
+
+        public final String label;
+
+        PlayerIcons(String label) {
+            this.label = label;
+        }
+    }
+
     public enum Quality {
         HIGH("High", 1.0), BALANCED("Balanced", 0.75), PERFORMANCE("Performance", 0.5);
 
@@ -65,10 +90,21 @@ public final class Settings {
     /** Choices for the "player nearby" alert, in blocks; 0 = off. */
     public static final int[] NEARBY_ALERT_CHOICES = {0, 25, 50, 100, 200};
     public static final int MIN_SIZE = 60, MAX_SIZE = 200;
+    /** Floor bosses of the SAO mod (floors 13-30); more can be added with "Boss = mob I'm aiming at". */
+    public static final List<String> DEFAULT_BOSS_ENTITIES = List.of(
+            "saomod:rime_archivist", "saomod:glass_archon", "saomod:abyssal_bellkeeper", "saomod:gilded_leviathan",
+            "saomod:sunken_cantor", "saomod:ashen_matriarch", "saomod:frost_oracle", "saomod:velvet_regent",
+            "saomod:clockwork_seraph", "saomod:cinder_emperor", "saomod:mirror_warden", "saomod:pale_herald",
+            "saomod:amber_colossus", "saomod:twilight_inquisitor", "saomod:star_eater");
+    /** At most this many boss ids, each at most 64 characters. */
+    static final int MAX_PATTERNS = 48;
 
     // Minimap
     public boolean enabled = true;
     public Shape shape = Shape.ROUND;
+    public HudStyle hudStyle = HudStyle.CLASSIC;
+    /** Strip across the top of the screen with headings, waypoints and party members. */
+    public boolean compassBar = false;
     public Quality quality = Quality.BALANCED;
     /**
      * Where the minimap sits: 0 = left/top edge of the screen, 1 = right/bottom edge.
@@ -102,6 +138,7 @@ public final class Settings {
 
     // Players and waypoints
     public boolean showPlayers = true;
+    public PlayerIcons playerIcons = PlayerIcons.HEADS;
     public boolean showPlayerNames = true;
     /** Adds how far away each player is to their name label ("Steve 42m"). */
     public boolean showPlayerDistance = true;
@@ -109,6 +146,31 @@ public final class Settings {
     public int nearbyAlertBlocks = 50;
     public boolean showWaypoints = true;
     public boolean waypointLabelsInWorld = true;
+
+    // Party (see party/Party.java)
+    /** Players on your scoreboard team count as party, if the team is party-sized (8 or fewer). */
+    public boolean partyFromTeams = true;
+    /** Ignore waypoints and zones shared in chat by anyone outside your party. */
+    public boolean sharesFromPartyOnly = false;
+    /**
+     * Optional party chat command without the slash, e.g. "p" or "party chat". When set, "Send to party"
+     * sends one message with it instead of whispering each member. Only editable in settings.json.
+     */
+    public String partyChatCommand = "";
+
+    /**
+     * SAO markers. A "Boss Room" waypoint drops where you first see a boss (one of these entity ids, or a
+     * boss bar while in a labyrinth), and a "Labyrinth" waypoint where you went into a floor's labyrinth.
+     */
+    public boolean autoMarkBossRooms = true;
+    public List<String> bossEntities = new ArrayList<>(DEFAULT_BOSS_ENTITIES);
+    /**
+     * Server safe-zone announcements (chat or action bar) also count as entering/leaving a safe zone.
+     * Empty phrases mean "any message that mentions a safe zone and entering/leaving it".
+     */
+    public boolean serverZoneMessages = true;
+    public String serverZoneEnterPhrase = "";
+    public String serverZoneLeavePhrase = "";
 
     // Deaths
     public boolean deathWaypoints = true;
@@ -130,6 +192,69 @@ public final class Settings {
 
     public static Settings get() {
         return instance;
+    }
+
+    /** The minimap is round in both the Round shape and the SAO style. */
+    public boolean roundMinimap() {
+        return shape == Shape.ROUND || hudStyle == HudStyle.SAO;
+    }
+
+    public boolean sao() {
+        return hudStyle == HudStyle.SAO;
+    }
+
+    /** Settings button: Square -> Round -> SAO -> Square. Picking SAO also turns the compass bar on. */
+    public void cycleStyle() {
+        if (hudStyle == HudStyle.SAO) {
+            hudStyle = HudStyle.CLASSIC;
+            shape = Shape.SQUARE;
+        } else if (shape == Shape.SQUARE) {
+            shape = Shape.ROUND;
+        } else {
+            hudStyle = HudStyle.SAO;
+            compassBar = true;
+        }
+    }
+
+    public String styleLabel() {
+        return sao() ? "SAO" : shape.label;
+    }
+
+    /** Settings button: Heads -> Dots -> OFF -> Heads. */
+    public void cyclePlayers() {
+        if (!showPlayers) {
+            showPlayers = true;
+            playerIcons = PlayerIcons.HEADS;
+        } else if (playerIcons == PlayerIcons.HEADS) {
+            playerIcons = PlayerIcons.DOTS;
+        } else {
+            showPlayers = false;
+        }
+    }
+
+    /** Adds an entity id to a list (used by the "mob I'm aiming at" button). */
+    public static boolean addPattern(List<String> list, String blockId) {
+        String p = cleanPattern(blockId);
+        if (p == null || list.contains(p) || list.size() >= MAX_PATTERNS) return false;
+        list.add(p);
+        return true;
+    }
+
+    static String cleanPattern(String raw) {
+        if (raw == null) return null;
+        String p = raw.trim().toLowerCase(Locale.ROOT);
+        if (p.isEmpty() || p.length() > 64 || !p.matches("[a-z0-9_.:/-]+")) return null;
+        return p;
+    }
+
+    static List<String> cleanPatterns(List<String> raw, List<String> fallback) {
+        if (raw == null) return new ArrayList<>(fallback);
+        List<String> out = new ArrayList<>();
+        for (String r : raw) {
+            String p = cleanPattern(r);
+            if (p != null && !out.contains(p) && out.size() < MAX_PATTERNS) out.add(p);
+        }
+        return out;
     }
 
     public int zoomBlocks() {
@@ -189,6 +314,15 @@ public final class Settings {
     private Settings sanitized() {
         if (shape == null) shape = Shape.ROUND;
         if (quality == null) quality = Quality.BALANCED;
+        if (hudStyle == null) hudStyle = HudStyle.CLASSIC;
+        if (playerIcons == null) playerIcons = PlayerIcons.HEADS;
+        bossEntities = cleanPatterns(bossEntities, DEFAULT_BOSS_ENTITIES);
+        if (partyChatCommand == null) partyChatCommand = "";
+        partyChatCommand = partyChatCommand.trim();
+        if (partyChatCommand.startsWith("/")) partyChatCommand = partyChatCommand.substring(1);
+        if (partyChatCommand.length() > 32) partyChatCommand = "";
+        if (serverZoneEnterPhrase == null) serverZoneEnterPhrase = "";
+        if (serverZoneLeavePhrase == null) serverZoneLeavePhrase = "";
         if (posX < 0 || posY < 0) {
             Corner c = corner == null ? Corner.TOP_RIGHT : corner;
             posX = c == Corner.TOP_LEFT || c == Corner.BOTTOM_LEFT ? 0 : 1;
