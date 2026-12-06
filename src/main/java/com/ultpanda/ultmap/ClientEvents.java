@@ -26,6 +26,8 @@ final class ClientEvents {
     private static final DateTimeFormatter CLOCK = DateTimeFormatter.ofPattern("HH:mm");
     private static ClientLevel lastLevel;
     private static boolean deathHandled;
+    /** Key clashes are reported once per game start, on the first world you join. */
+    private static boolean keysChecked;
 
     private ClientEvents() {}
 
@@ -76,6 +78,20 @@ final class ClientEvents {
         NearbyAlert.reset();
         ZoneEvents.reset();
         BossMarkers.reset();
+        if (!keysChecked) {
+            keysChecked = true;
+            reportKeyClashes();
+        }
+    }
+
+    /** Two mods on one key both fire (for example opening the map while using an SAO skill): say so in chat. */
+    private static void reportKeyClashes() {
+        List<String> clashes = Keys.clashes();
+        if (clashes.isEmpty()) return;
+        var chat = Minecraft.getInstance().gui.hud.getChat();
+        chat.addClientSystemMessage(net.minecraft.network.chat.Component.literal(
+                "[UltMap] These keys are also used by something else, so both fire. Change them in Options > Controls > Key Binds > UltMap:"));
+        for (String c : clashes) chat.addClientSystemMessage(net.minecraft.network.chat.Component.literal("  " + c));
     }
 
     private static void leaveWorld() {

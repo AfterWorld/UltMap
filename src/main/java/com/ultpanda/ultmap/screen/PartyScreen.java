@@ -99,13 +99,13 @@ public final class PartyScreen extends UltScreen {
                 () -> change(Settings::cyclePartyAlert));
         y += ROW;
         int small = (COL_W - 6) / 4;
-        smallToggle(left, y, small, "Panel", st -> st.partyPanel, st -> st.partyPanel = !st.partyPanel);
+        smallToggle(left, y, small, "Panel", Settings::partyPanelOn, Settings::togglePartyPanel);
         smallToggle(left + (small + 2), y, small, "HP bars", st -> st.partyPanelHealth, st -> st.partyPanelHealth = !st.partyPanelHealth)
-                .active = s.partyPanel;
+                .active = s.partyPanelOn();
         smallToggle(left + 2 * (small + 2), y, small, "Distance", st -> st.partyPanelDistance, st -> st.partyPanelDistance = !st.partyPanelDistance)
-                .active = s.partyPanel;
+                .active = s.partyPanelOn();
         smallToggle(left + 3 * (small + 2), y, small, "Arrows", st -> st.partyPanelArrows, st -> st.partyPanelArrows = !st.partyPanelArrows)
-                .active = s.partyPanel;
+                .active = s.partyPanelOn();
         y += ROW;
         y = toggle(left, y, "Server safe-zone messages", st -> st.serverZoneMessages, st -> st.serverZoneMessages = !st.serverZoneMessages);
         y = toggle(left, y, "Auto boss room markers", st -> st.autoMarkBossRooms, st -> st.autoMarkBossRooms = !st.autoMarkBossRooms);
@@ -174,7 +174,8 @@ public final class PartyScreen extends UltScreen {
         Button b = Button.builder(Component.literal(label).withStyle(on ? ChatFormatting.GREEN : ChatFormatting.GRAY),
                 btn -> change(flip)).bounds(x, y, w, BUTTON_H).build();
         b.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(
-                "Party panel" + (label.equals("Panel") ? "" : ": " + label) + " " + (on ? "ON" : "OFF") + ". Click to switch.")));
+                "Party panel" + (label.equals("Panel") ? "" : ": " + label) + " " + (on ? "ON" : "OFF") + ". Click to switch."
+                        + (Settings.SAO_MOD && label.equals("Panel") ? " SAO shows its own party list, so this is off by default." : ""))));
         addRenderableWidget(b);
         return b;
     }

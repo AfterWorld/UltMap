@@ -156,7 +156,7 @@ public final class ChatShare {
             if (MapState.PENDING_SHARES.size() >= MAX_PENDING) MapState.PENDING_SHARES.remove(0);
             MapState.PENDING_SHARES.add(new PendingShare(from, bundle));
             MapState.version++; // refresh open menus
-            MapState.showBanner((from == null ? "Someone" : from) + " shared " + bundle.describe() + ". Press Y to add it.", 0xFF7FD3FF);
+            MapState.showBanner((from == null ? "Someone" : from) + " shared " + bundle.describe() + ". Press " + com.ultpanda.ultmap.Keys.label(com.ultpanda.ultmap.Keys.MENU) + " to add it.", 0xFF7FD3FF);
         }
     }
 

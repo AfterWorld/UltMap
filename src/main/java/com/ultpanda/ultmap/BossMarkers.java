@@ -94,7 +94,7 @@ public final class BossMarkers {
     public static String teachBoss() {
         Minecraft mc = Minecraft.getInstance();
         if (!(mc.hitResult instanceof EntityHitResult hit) || hit.getEntity() instanceof Player) {
-            return "Aim at the boss first (close the menu, aim, press Y again).";
+            return "Aim at the boss first (close the menu, aim, press " + Keys.label(Keys.MENU) + " again).";
         }
         String id = entityId(hit.getEntity());
         Settings s = Settings.get();
