@@ -9,7 +9,7 @@ UltMap runs only on your own game. Everything you add (zones and waypoints) is a
 | Key | What it does |
 |---|---|
 | **Y** | Open the UltMap menu: Map, Safe Zones, Waypoints, Settings. It reopens on the tab you used last. |
-| **Z** | Change the minimap zoom (128, 64 or 32 blocks across) |
+| **Z** | Change the minimap zoom (512, 256, 128, 64 or 32 blocks across) |
 | **B** | Add a waypoint where you're standing |
 | (not set) | Show or hide the minimap |
 
@@ -23,6 +23,8 @@ You can change all of these in **Options > Controls > Key Binds > UltMap**.
 - **Round or square**, with north always up. You can **drag it anywhere on screen**: Y → Settings → **Move / resize minimap**.
 - **Quality** setting: High, Balanced or Performance. Balanced is the default. Repaints also slow down automatically on slower PCs, so the map never costs noticeable frame rate.
 - Your arrow, plus the heads of other players nearby. Heads that would overlap are grouped, and each group is labeled with its players' names (up to three, then "and N more"). Labels never cover each other.
+- Players farther away than the minimap shows are pinned to its edge in their direction (smaller head, light border), so you see them as soon as the game loads them. Labels can show each player's distance ("Steve 42m"); set **Player labels** in Settings.
+- **Nearby alert:** a popup (and a bell, if **Alert sounds** is on) when another player comes within 50 blocks. Change the distance (25, 50, 100, 200 or OFF) in Settings. UltMap can only see players the server has sent to your game, so on servers with a short player tracking range a player may appear closer than you expect.
 - Waypoint icons. Waypoints that are off the map stick to its edge, so you always know which way they are.
 - Arrows on the edge pointing to safe zones that are off the map, with how far away they are.
 - Coordinates, biome name and the name of the safe zone you're in.

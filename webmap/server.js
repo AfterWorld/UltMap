@@ -24,7 +24,7 @@ function createServer(config, { log = console.log } = {}) {
   const tileCache = new Map(); // "dim|z|x|y" -> {stamp, png}
   const viewerLimit = new RateLimiter(600, 20);   // per IP: tiles load in bursts
   const uploadLimit = new RateLimiter(20, 0.5);    // per friend
-  const positionLimit = new RateLimiter(5, 1);
+  const positionLimit = new RateLimiter(10, 2);    // the mod sends one a second; room for network jitter
   const markerLimit = new RateLimiter(10, 0.2);
   const authFailLimit = new RateLimiter(10, 0.1);  // slows down token guessing
 

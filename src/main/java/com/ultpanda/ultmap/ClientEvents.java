@@ -53,6 +53,7 @@ final class ClientEvents {
 
         trackDeath(mc, player);
         trackZone(mc, player);
+        NearbyAlert.tick(mc, level, player);
         com.ultpanda.ultmap.web.WebMapSync.tick();
     }
 
@@ -67,6 +68,7 @@ final class ClientEvents {
                 .resolve(worldKey).resolve(WorldKeys.safe(MapState.dimension)));
         MapState.currentZone = null;
         MapState.minimapDirty = true;
+        NearbyAlert.reset();
     }
 
     private static void leaveWorld() {
@@ -75,6 +77,7 @@ final class ClientEvents {
         MapState.ZONES.unload();
         MapState.WAYPOINTS.unload();
         MapState.currentZone = null;
+        NearbyAlert.reset();
     }
 
     private static void handleKeys(Minecraft mc, LocalPlayer player) {
@@ -83,8 +86,9 @@ final class ClientEvents {
             if (mc.gui.screen() == null) UltScreen.open();
         }
         while (Keys.ZOOM.consumeClick()) {
-            s.zoomIndex = (s.zoomIndex + 1) % Settings.ZOOM_BLOCKS.length;
+            s.cycleZoom();
             Settings.save();
+            MapState.showBanner("Minimap: " + s.zoomBlocks() + " blocks across", 0xFFE6E9EF);
         }
         while (Keys.TOGGLE.consumeClick()) {
             s.enabled = !s.enabled;

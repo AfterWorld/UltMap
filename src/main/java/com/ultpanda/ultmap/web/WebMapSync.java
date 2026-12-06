@@ -33,7 +33,7 @@ import java.util.zip.GZIPOutputStream;
  */
 public final class WebMapSync {
     private static final long UPLOAD_EVERY_MS = 15_000;
-    private static final long POSITION_EVERY_MS = 2_000;
+    private static final long POSITION_EVERY_MS = 1_000;
     private static final long MARKERS_DELAY_MS = 3_000;
     private static final long BACKOFF_MS = 60_000;
     private static final int CHUNKS_PER_UPLOAD = 512;

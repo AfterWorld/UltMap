@@ -133,6 +133,10 @@
     } catch { /* retried on the next timer */ }
   }
 
+  function distance(blocks) {
+    return blocks >= 10000 ? `${(blocks / 1000).toFixed(1)}k m` : `${Math.round(blocks)}m`;
+  }
+
   async function loadPlayers() {
     try {
       state.players = await getJson(`/api/view/players?d=${encodeURIComponent(state.dim)}`);
@@ -162,7 +166,10 @@
       sw.style.background = colorFor(p.name);
       li.appendChild(sw);
       li.appendChild(el('span', '', p.name));
-      li.appendChild(el('span', 'muted right', `${Math.round(p.x)}, ${Math.round(p.y)}, ${Math.round(p.z)}`));
+      // With someone selected, everyone else shows how far they are from them.
+      const sel = state.selected && state.selected !== p.name && state.players.find((q) => q.name === state.selected);
+      const where = `${Math.round(p.x)}, ${Math.round(p.y)}, ${Math.round(p.z)}`;
+      li.appendChild(el('span', 'muted right', sel ? `${where} · ${distance(Math.hypot(p.x - sel.x, p.z - sel.z))}` : where));
       li.addEventListener('click', () => select(p.name));
       list.appendChild(li);
     }
@@ -211,7 +218,7 @@
   loadInfo();
   loadMarkers();
   loadPlayers();
-  setInterval(loadPlayers, 2000);
+  setInterval(loadPlayers, 1000); // positions arrive every second
   setInterval(loadMarkers, 15000);
   setInterval(() => {
     loadInfo();

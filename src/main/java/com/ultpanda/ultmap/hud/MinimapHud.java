@@ -99,7 +99,7 @@ public final class MinimapHud {
 
         if (s.zoneArrows) drawZoneArrows(g, font, view, shown);
         if (s.showWaypoints) drawWaypoints(g, font, view);
-        if (s.showPlayers) drawPlayers(g, font, view, player, partial, s.showPlayerNames);
+        if (s.showPlayers) drawPlayers(g, font, view, player, partial, s.showPlayerNames, s.showPlayerDistance);
 
         float arrowScale = Math.max(0.8f, size / 100f);
         Draw.playerArrow(g, (float) view.sx(px), (float) view.sy(pz), player.getViewYRot(partial), arrowScale);
@@ -158,19 +158,32 @@ public final class MinimapHud {
 
     // ------------------------------------------------------------------ markers
 
-    private record PlayerMark(AbstractClientPlayer player, double sx, double sy, double dist) {}
+    private record PlayerMark(AbstractClientPlayer player, double sx, double sy, double dist, boolean edge) {}
 
-    /** Heads of nearby players. Overlapping heads become one head with a "+N" bubble; only the nearest is named. */
-    private static void drawPlayers(GuiGraphicsExtractor g, Font font, View view, LocalPlayer self, float partial, boolean names) {
+    /**
+     * Heads of every player the game has loaded around you. Players beyond the map's edge are pinned to the
+     * edge in their direction (with a lighter border), so you see them as soon as the game sends them instead
+     * of only once they are inside the zoomed-in view. Overlapping heads become one; labels can show distance.
+     */
+    private static void drawPlayers(GuiGraphicsExtractor g, Font font, View view, LocalPlayer self, float partial,
+                                    boolean names, boolean distance) {
         int headSize = Math.max(6, view.size() / 12);
+        int edgeHead = Math.max(5, headSize * 3 / 4);
+        double selfX = Mth.lerp(partial, self.xOld, self.getX()), selfZ = Mth.lerp(partial, self.zOld, self.getZ());
         List<PlayerMark> marks = new ArrayList<>();
         for (AbstractClientPlayer other : Minecraft.getInstance().level.players()) {
             if (other == self || other.isSpectator() || other.isInvisibleTo(self)) continue;
             double ox = Mth.lerp(partial, other.xOld, other.getX());
             double oz = Mth.lerp(partial, other.zOld, other.getZ());
             double sx = view.sx(ox), sy = view.sy(oz);
-            if (!view.inside(sx, sy, headSize / 2.0 + 3)) continue;
-            marks.add(new PlayerMark(other, sx, sy, Math.hypot(ox - self.getX(), oz - self.getZ())));
+            double pad = headSize / 2.0 + 3;
+            boolean edge = !view.inside(sx, sy, pad);
+            if (edge) {
+                double[] p = view.clampToEdge(sx, sy, edgeHead / 2.0 + 3);
+                sx = p[0];
+                sy = p[1];
+            }
+            marks.add(new PlayerMark(other, sx, sy, Math.hypot(ox - selfX, oz - selfZ), edge));
         }
         if (marks.isEmpty()) return;
         marks.sort(Comparator.comparingDouble(PlayerMark::dist));
@@ -178,12 +191,20 @@ public final class MinimapHud {
 
         for (int i = groups.size() - 1; i >= 0; i--) { // nearest drawn last, on top
             Clusters.Group<PlayerMark> group = groups.get(i);
-            Draw.head(g, group.first().player(), (int) group.x(), (int) group.y(), headSize);
+            PlayerMark m = group.first();
+            if (m.edge()) Draw.head(g, m.player(), (int) group.x(), (int) group.y(), edgeHead, 0xFFD8DEE8);
+            else Draw.head(g, m.player(), (int) group.x(), (int) group.y(), headSize);
         }
         if (names) {
             int[] bounds = {view.x() + 1, view.y() + 1, view.x() + view.size() - 1, view.y() + view.size() - 1};
-            NameLabels.draw(g, font, groups, m -> m.player().getGameProfile().name(), headSize, bounds);
+            NameLabels.draw(g, font, groups, m -> label(m.player(), m.dist(), distance), headSize, bounds);
         }
+    }
+
+    /** "Steve" or "Steve 42m". */
+    public static String label(AbstractClientPlayer player, double dist, boolean distance) {
+        String name = player.getGameProfile().name();
+        return distance ? name + " " + Draw.distance(dist) : name;
     }
 
     private static void drawWaypoints(GuiGraphicsExtractor g, Font font, View view) {
