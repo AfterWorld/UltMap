@@ -64,6 +64,8 @@ public final class ShareCodes {
     private static final class W {
         String n, d;
         int x, y, z, c;
+        /** Icon ("boss" / "labyrinth"); left out when the waypoint has none, so older codes stay the same. */
+        String i;
     }
 
     private static final class Z {
@@ -88,6 +90,7 @@ public final class ShareCodes {
                 w.y = wp.y;
                 w.z = wp.z;
                 w.c = wp.color;
+                w.i = Waypoint.validIcon(wp.icon);
                 root.w.add(w);
             }
         }
@@ -163,6 +166,7 @@ public final class ShareCodes {
                 wp.y = w.y;
                 wp.z = w.z;
                 wp.color = validColor(w.c);
+                wp.icon = Waypoint.validIcon(w.i);
                 waypoints.add(wp);
             }
         }

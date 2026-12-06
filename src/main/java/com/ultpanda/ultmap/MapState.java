@@ -28,6 +28,8 @@ public final class MapState {
 
     /** Safe zone the player is standing in right now (null if none). */
     public static SafeZone currentZone;
+    /** The server announced that we entered a safe zone (and hasn't announced leaving yet). */
+    public static boolean serverSafeZone;
     public static String bannerText;
     public static int bannerColor;
     public static long bannerUntil;
@@ -41,6 +43,28 @@ public final class MapState {
         bannerText = text;
         bannerColor = color;
         bannerUntil = System.currentTimeMillis() + 3500;
+    }
+
+    /** SAO-style toast in the middle-top of the screen (SAO style); a plain banner in the Classic style. */
+    public static String toastTitle, toastSubtitle;
+    public static int toastColor;
+    public static long toastStart, toastUntil;
+
+    public static void showToast(String title, String subtitle, int color) {
+        if (!Settings.get().sao()) {
+            showBanner(subtitle == null || subtitle.isEmpty() ? title : title + ": " + subtitle, color);
+            return;
+        }
+        toastTitle = title;
+        toastSubtitle = subtitle;
+        toastColor = color;
+        toastStart = System.currentTimeMillis();
+        toastUntil = toastStart + 3200;
+    }
+
+    /** True while standing in a drawn safe zone or one the server announced. */
+    public static boolean inSafeZone() {
+        return currentZone != null || serverSafeZone;
     }
 
     /** Call after adding, removing or changing a zone or waypoint. */

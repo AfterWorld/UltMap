@@ -42,7 +42,7 @@ public final class SettingsScreen extends UltScreen {
         button(left + COL_W - half, y, half, "Web map...",
                 () -> net.minecraft.client.Minecraft.getInstance().gui.setScreen(new WebMapScreen(this)));
         y += ROW;
-        button(left, y, COL_W, "Shape: " + s.shape.label, () -> change(st -> st.shape = st.shape.next()));
+        button(left, y, COL_W, "Style: " + s.styleLabel(), () -> change(Settings::cycleStyle));
         y += ROW;
         button(left, y, COL_W, "Quality: " + s.quality.label, () -> change(st -> st.quality = st.quality.next()));
         y += ROW;
@@ -57,7 +57,8 @@ public final class SettingsScreen extends UltScreen {
 
         // Right column: what is drawn on top.
         y = TOP + 20;
-        y = toggle(right, y, "Player heads", st -> st.showPlayers, st -> st.showPlayers = !st.showPlayers);
+        button(right, y, COL_W, "Players: " + (s.showPlayers ? s.playerIcons.label : "OFF"), () -> change(Settings::cyclePlayers));
+        y += ROW;
         // OFF -> names -> names with distance -> OFF
         String names = !s.showPlayerNames ? "OFF" : s.showPlayerDistance ? "Names + distance" : "Names";
         button(right, y, COL_W, "Player labels: " + names, () -> change(st -> {
@@ -100,7 +101,7 @@ public final class SettingsScreen extends UltScreen {
         if (standalone()) g.text(font, "UltMap Settings", 8, TAB_Y + 6, 0xFFFFFFFF, true);
         g.text(font, "Minimap", left, TOP + 8, 0xFFFFD866, true);
         g.text(font, "Markers & Zones", right, TOP + 8, 0xFFFFD866, true);
-        String keys = "Keys: Y menu  |  Z zoom  |  B add waypoint.  Change them in Options > Controls > Key Binds > UltMap.";
+        String keys = "Keys: Y menu  |  Z zoom  |  B add waypoint.  Party, compass bar and boss markers: Party & SAO tab.";
         g.text(font, keys, width / 2 - font.width(keys) / 2, height - 16, 0xFF9AA3B0, false);
     }
 }

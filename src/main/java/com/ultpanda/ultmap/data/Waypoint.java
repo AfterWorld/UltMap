@@ -11,6 +11,31 @@ public final class Waypoint {
     public boolean death;
     /** Shown on the friends' web map. */
     public boolean web;
+    /** Special map icon instead of initials: null, {@link #ICON_BOSS} or {@link #ICON_LABYRINTH}. */
+    public String icon;
+
+    public static final String ICON_BOSS = "boss";
+    public static final String ICON_LABYRINTH = "labyrinth";
+    /** Order the editor's "Icon" button cycles through (null = the name's initials). */
+    public static final String[] ICONS = {null, ICON_BOSS, ICON_LABYRINTH};
+
+    /** Only known icon names survive (codes from other players are untrusted). */
+    public static String validIcon(String icon) {
+        return ICON_BOSS.equals(icon) || ICON_LABYRINTH.equals(icon) ? icon : null;
+    }
+
+    public static String iconLabel(String icon) {
+        if (ICON_BOSS.equals(icon)) return "Boss room";
+        if (ICON_LABYRINTH.equals(icon)) return "Labyrinth";
+        return "Letters";
+    }
+
+    public static String nextIcon(String icon) {
+        for (int i = 0; i < ICONS.length; i++) {
+            if (java.util.Objects.equals(ICONS[i], validIcon(icon))) return ICONS[(i + 1) % ICONS.length];
+        }
+        return null;
+    }
 
     public boolean isValid() {
         return name != null && dimension != null;

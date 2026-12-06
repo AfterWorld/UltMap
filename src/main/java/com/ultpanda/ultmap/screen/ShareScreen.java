@@ -1,6 +1,7 @@
 package com.ultpanda.ultmap.screen;
 
 import com.ultpanda.ultmap.MapState;
+import com.ultpanda.ultmap.party.Party;
 import com.ultpanda.ultmap.share.ChatShare;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -27,6 +28,13 @@ public final class ShareScreen extends Screen {
     protected void init() {
         int cx = width / 2, y = height / 2 - 20;
         boolean fitsPublic = ChatShare.sentLength(message, null) <= ChatShare.CHAT_LIMIT;
+
+        int members = Party.onlineMembers().size();
+        Button party = Button.builder(Component.literal(members == 0 ? "Send to my party (nobody online)"
+                        : "Send to my party (" + members + " online)"), b -> sendToParty())
+                .bounds(cx - 120, y - 24, 240, 20).build();
+        party.active = members > 0 && ChatShare.fitsForParty(message);
+        addRenderableWidget(party);
 
         Button everyone = Button.builder(Component.literal("Send to everyone in chat"), b -> send(null))
                 .bounds(cx - 120, y, 240, 20).build();
@@ -63,6 +71,16 @@ public final class ShareScreen extends Screen {
         }
     }
 
+    private void sendToParty() {
+        int sent = ChatShare.sendToParty(message);
+        if (sent > 0) {
+            MapState.showBanner("Sharing " + what + " with " + sent + " party member" + (sent == 1 ? "" : "s"), 0xFF8FE08F);
+            Minecraft.getInstance().gui.setScreen(null);
+        } else {
+            MapState.showBanner("Couldn't send that to your party.", 0xFFFF8A80);
+        }
+    }
+
     private void back() {
         Minecraft.getInstance().gui.setScreen(parent);
     }
@@ -77,9 +95,9 @@ public final class ShareScreen extends Screen {
         super.extractRenderState(g, mouseX, mouseY, partialTick);
         int cx = width / 2, y = height / 2 - 20;
         String title = "Share " + what;
-        g.text(font, title, cx - font.width(title) / 2, y - 44, 0xFFFFFFFF, true);
-        String warn = "Everyone who can read the chat will see these coordinates.";
-        g.text(font, warn, cx - font.width(warn) / 2, y - 26, 0xFFFFD866, false);
+        g.text(font, title, cx - font.width(title) / 2, y - 62, 0xFFFFFFFF, true);
+        String warn = "\"Everyone\" shows these coordinates to the whole server.";
+        g.text(font, warn, cx - font.width(warn) / 2, y - 44, 0xFFFFD866, false);
         g.text(font, "Or send it privately:", cx - 120, y + 23, 0xFFB8BEC8, false);
         if (ChatShare.sentLength(message, null) > ChatShare.CHAT_LIMIT) {
             String tooLong = "Too big for chat. Use the Codes button and send the code another way.";

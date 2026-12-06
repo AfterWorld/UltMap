@@ -4,6 +4,7 @@ import com.ultpanda.ultmap.MapState;
 import com.ultpanda.ultmap.Settings;
 import com.ultpanda.ultmap.data.Waypoint;
 import com.ultpanda.ultmap.map.SmoothPainter;
+import com.ultpanda.ultmap.party.Party;
 import com.ultpanda.ultmap.zone.SafeZone;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
@@ -72,6 +73,7 @@ public final class MinimapHud {
         if (player == null || mc.level == null || mc.gui.hud.isHidden()) return;
 
         drawBanner(g, mc);
+        Toasts.render(g, mc);
 
         Settings s = Settings.get();
         if (!s.enabled) return;
@@ -87,29 +89,36 @@ public final class MinimapHud {
         double pz = Mth.lerp(partial, player.zOld, player.getZ());
         int shown = s.zoomBlocks();
         int res = Math.max(64, Math.min(MAX_RES, (int) Math.round(size * mc.getWindow().getGuiScale() * s.quality.scale)));
-        repaintIfNeeded(px, pz, res, shown, s.shape);
+        Settings.Shape shape = s.roundMinimap() ? Settings.Shape.ROUND : Settings.Shape.SQUARE;
+        repaintIfNeeded(px, pz, res, shown, shape);
         if (!MapState.MINIMAP_TEXTURE.ready()) return;
 
         // Markers are placed relative to where the image was painted, so they never drift from the terrain.
-        boolean round = s.shape == Settings.Shape.ROUND;
+        boolean round = shape == Settings.Shape.ROUND;
         View view = new View(x, y, size, paintedX, paintedZ, size / (double) shown, round);
 
         g.blit(RenderPipelines.GUI_TEXTURED, MapState.MINIMAP_TEXTURE.id, x, y, 0f, 0f,
                 size, size, paintedRes, paintedRes, paintedRes, paintedRes, 0xFFFFFFFF);
+        if (s.sao()) SaoRing.draw(g, x, y, size, ringColor());
 
         if (s.zoneArrows) drawZoneArrows(g, font, view, shown);
         if (s.showWaypoints) drawWaypoints(g, font, view);
-        if (s.showPlayers) drawPlayers(g, font, view, player, partial, s.showPlayerNames, s.showPlayerDistance);
+        if (s.showPlayers) drawPlayers(g, font, view, player, partial, s.showPlayerNames, s.showPlayerDistance,
+                s.playerIcons == Settings.PlayerIcons.DOTS);
 
         float arrowScale = Math.max(0.8f, size / 100f);
         Draw.playerArrow(g, (float) view.sx(px), (float) view.sy(pz), player.getViewYRot(partial), arrowScale);
 
         // Compass letters sit on the edge; north is always up.
         int cx = view.cx(), cy = view.cy();
-        compassLetter(g, font, "N", cx, y - 4, 0xFFFF5555);
-        compassLetter(g, font, "S", cx, y + size - 4, TEXT);
-        compassLetter(g, font, "W", x, cy - 4, TEXT);
-        compassLetter(g, font, "E", x + size, cy - 4, TEXT);
+        if (s.sao()) {
+            g.text(font, "N", cx - font.width("N") / 2 + 1, y - 4, 0xFFFF6B6B, true);
+        } else {
+            compassLetter(g, font, "N", cx, y - 4, 0xFFFF5555);
+            compassLetter(g, font, "S", cx, y + size - 4, TEXT);
+            compassLetter(g, font, "W", x, cy - 4, TEXT);
+            compassLetter(g, font, "E", x + size, cy - 4, TEXT);
+        }
 
         int ty = y + size + 5;
         BlockPos pos = player.blockPosition();
@@ -126,7 +135,16 @@ public final class MinimapHud {
         }
         if (s.showZoneStatus && MapState.currentZone != null) {
             centered(g, font, "Safe zone: " + MapState.currentZone.name, cx, ty, 0xFF000000 | MapState.currentZone.color);
+        } else if (s.showZoneStatus && MapState.serverSafeZone) {
+            centered(g, font, "Safe zone", cx, ty, 0xFF8FE08F);
         }
+    }
+
+    /** Light cyan normally; the safe zone's color (softened) while you are in one. */
+    private static int ringColor() {
+        if (MapState.currentZone != null) return 0xF0000000 | com.ultpanda.ultmap.map.Shading.mix(MapState.currentZone.color, 0xFFFFFF, 0.35);
+        if (MapState.serverSafeZone) return 0xF0B4F0B4;
+        return 0xF0A8E8FF;
     }
 
     private static void repaintIfNeeded(double px, double pz, int res, int shown, Settings.Shape shape) {
@@ -166,8 +184,8 @@ public final class MinimapHud {
      * of only once they are inside the zoomed-in view. Overlapping heads become one; labels can show distance.
      */
     private static void drawPlayers(GuiGraphicsExtractor g, Font font, View view, LocalPlayer self, float partial,
-                                    boolean names, boolean distance) {
-        int headSize = Math.max(6, view.size() / 12);
+                                    boolean names, boolean distance, boolean dots) {
+        int headSize = dots ? 7 : Math.max(6, view.size() / 12);
         int edgeHead = Math.max(5, headSize * 3 / 4);
         double selfX = Mth.lerp(partial, self.xOld, self.getX()), selfZ = Mth.lerp(partial, self.zOld, self.getZ());
         List<PlayerMark> marks = new ArrayList<>();
@@ -192,12 +210,21 @@ public final class MinimapHud {
         for (int i = groups.size() - 1; i >= 0; i--) { // nearest drawn last, on top
             Clusters.Group<PlayerMark> group = groups.get(i);
             PlayerMark m = group.first();
-            if (m.edge()) Draw.head(g, m.player(), (int) group.x(), (int) group.y(), edgeHead, 0xFFD8DEE8);
-            else Draw.head(g, m.player(), (int) group.x(), (int) group.y(), headSize);
+            boolean party = false;
+            for (PlayerMark member : group.members()) party |= Party.isMember(member.player().getGameProfile().name());
+            int gx = (int) group.x(), gy = (int) group.y();
+            if (dots) {
+                Draw.dot(g, gx, gy, m.edge() ? 2 : 3, party ? Party.COLOR : 0xFFFFFFFF);
+            } else if (m.edge()) {
+                Draw.head(g, m.player(), gx, gy, edgeHead, party ? Party.COLOR : 0xFFD8DEE8);
+            } else {
+                Draw.head(g, m.player(), gx, gy, headSize, party ? Party.COLOR : 0xFF000000);
+            }
         }
         if (names) {
             int[] bounds = {view.x() + 1, view.y() + 1, view.x() + view.size() - 1, view.y() + view.size() - 1};
-            NameLabels.draw(g, font, groups, m -> label(m.player(), m.dist(), distance), headSize, bounds);
+            NameLabels.draw(g, font, groups, m -> label(m.player(), m.dist(), distance), headSize, bounds,
+                    m -> Party.isMember(m.player().getGameProfile().name()) ? Party.COLOR : 0xFFFFFFFF);
         }
     }
 
@@ -274,7 +301,7 @@ public final class MinimapHud {
         String text = MapState.bannerText;
         int w = font.width(text);
         int x = screenW / 2 - w / 2;
-        int y = 32;
+        int y = Math.max(32, CompassBar.bottom() + 6);
         g.fill(x - 6, y - 4, x + w + 6, y + LINE_H + 3, (alpha * 3 / 4) << 24);
         g.text(font, text, x, y, (alpha << 24) | (MapState.bannerColor & 0xFFFFFF), true);
     }

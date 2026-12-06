@@ -33,6 +33,8 @@ public final class UltMap {
         NeoForge.EVENT_BUS.addListener(ClientEvents::onClientTick);
         NeoForge.EVENT_BUS.addListener(WorldOverlay::onComputeFov);
         NeoForge.EVENT_BUS.addListener(ChatShare::onChat);
+        NeoForge.EVENT_BUS.addListener(com.ultpanda.ultmap.zone.ZoneEvents::onChat);
+        NeoForge.EVENT_BUS.addListener(com.ultpanda.ultmap.hud.CompassBar::onBossBar);
     }
 
     public static Identifier id(String path) {
@@ -43,5 +45,6 @@ public final class UltMap {
         // World labels go under the minimap so the minimap is never covered.
         event.registerAbove(VanillaGuiLayers.CAMERA_OVERLAYS, id("world_overlay"), WorldOverlay::render);
         event.registerAbove(id("world_overlay"), id("minimap"), MinimapHud::render);
+        event.registerAbove(id("minimap"), id("compass"), com.ultpanda.ultmap.hud.CompassBar::render);
     }
 }

@@ -1,6 +1,7 @@
 package com.ultpanda.ultmap.screen;
 
 import com.ultpanda.ultmap.MapState;
+import com.ultpanda.ultmap.party.Party;
 import com.ultpanda.ultmap.Settings;
 import com.ultpanda.ultmap.UltMap;
 import com.ultpanda.ultmap.hud.Clusters;
@@ -509,13 +510,20 @@ public final class MapScreen extends UltScreen {
             List<Clusters.Group<AbstractClientPlayer>> groups = playerGroups(self);
             for (int i = groups.size() - 1; i >= 0; i--) {
                 Clusters.Group<AbstractClientPlayer> group = groups.get(i);
-                Draw.head(g, group.first(), (int) group.x(), (int) group.y(), 10);
+                boolean party = false;
+                for (AbstractClientPlayer p : group.members()) party |= Party.isMember(p.getGameProfile().name());
+                if (Settings.get().playerIcons == Settings.PlayerIcons.DOTS) {
+                    Draw.dot(g, (int) group.x(), (int) group.y(), 3, party ? Party.COLOR : 0xFFFFFFFF);
+                } else {
+                    Draw.head(g, group.first(), (int) group.x(), (int) group.y(), 10, party ? Party.COLOR : 0xFF000000);
+                }
             }
             if (Settings.get().showPlayerNames) {
                 boolean distance = Settings.get().showPlayerDistance;
                 com.ultpanda.ultmap.hud.NameLabels.draw(g, font, groups,
                         p -> com.ultpanda.ultmap.hud.MinimapHud.label(p, horizontalDistance(self, p), distance), 10,
-                        new int[]{0, HEADER_H, width, height});
+                        new int[]{0, HEADER_H, width, height},
+                        p -> Party.isMember(p.getGameProfile().name()) ? Party.COLOR : 0xFFFFFFFF);
             }
             Draw.playerArrow(g, (float) screenX(self.getX()), (float) screenY(self.getZ()), self.getViewYRot(partialTick), 1.0f);
         }

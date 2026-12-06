@@ -92,14 +92,72 @@ public final class Draw {
         g.text(font, text, x + 2, y + 1, 0xFFFFFFFF, false);
     }
 
-    /** Colored square with the waypoint's initials, centered on (cx, cy). */
+    private static final String[] SKULL = {
+            "..#####..",
+            ".#######.",
+            "#########",
+            "##..#..##",
+            "##..#..##",
+            "#########",
+            ".###.###.",
+            "..#.#.#..",
+            "..#####.."};
+    private static final String[] GATE = {
+            "#.#.#.#.#",
+            "#########",
+            "#########",
+            "###...###",
+            "##.....##",
+            "##.....##",
+            "##.....##",
+            "##.....##",
+            "##.....##"};
+
+    /** Colored square with the waypoint's initials (or its boss / labyrinth icon), centered on (cx, cy). */
     public static void waypointIcon(GuiGraphicsExtractor g, Font font, Waypoint w, int cx, int cy) {
+        String[] bitmap = Waypoint.ICON_BOSS.equals(w.icon) ? SKULL : Waypoint.ICON_LABYRINTH.equals(w.icon) ? GATE : null;
+        if (bitmap != null) {
+            int x1 = cx - 6, y1 = cy - 6;
+            g.fill(x1 - 1, y1 - 1, x1 + 14, y1 + 14, 0xFF000000);
+            g.fill(x1, y1, x1 + 13, y1 + 13, 0xFF000000 | w.color);
+            bitmap(g, bitmap, x1 + 2, y1 + 2, textColorOn(w.color));
+            return;
+        }
         String text = w.initials();
         int half = Math.max(5, (font.width(text) + 4) / 2);
         int x1 = cx - half, y1 = cy - 5, x2 = cx + half + 1, y2 = cy + 6;
         g.fill(x1 - 1, y1 - 1, x2 + 1, y2 + 1, 0xFF000000);
         g.fill(x1, y1, x2, y2, 0xFF000000 | w.color);
         g.text(font, text, cx - font.width(text) / 2 + 1, cy - 3, textColorOn(w.color), false);
+    }
+
+    /** Draws '#' cells of a small pixel picture, one GUI pixel each. */
+    public static void bitmap(GuiGraphicsExtractor g, String[] rows, int x, int y, int color) {
+        for (int r = 0; r < rows.length; r++) {
+            String row = rows[r];
+            int start = -1;
+            for (int c = 0; c <= row.length(); c++) {
+                boolean on = c < row.length() && row.charAt(c) == '#';
+                if (on && start < 0) start = c;
+                if (!on && start >= 0) {
+                    g.fill(x + start, y + r, x + c, y + r + 1, color);
+                    start = -1;
+                }
+            }
+        }
+    }
+
+    /** Round dot (radius 2 or 3) with a dark outline, for players in "Dots" mode and on the compass bar. */
+    public static void dot(GuiGraphicsExtractor g, int cx, int cy, int radius, int color) {
+        disc(g, cx, cy, radius + 1, 0xFF000000);
+        disc(g, cx, cy, radius, color);
+    }
+
+    private static void disc(GuiGraphicsExtractor g, int cx, int cy, int r, int color) {
+        for (int dy = -r; dy <= r; dy++) {
+            int half = (int) Math.floor(Math.sqrt(r * r + 0.6 * r - dy * dy));
+            g.fill(cx - half, cy + dy, cx + half + 1, cy + dy + 1, color);
+        }
     }
 
     /** Black text on light colors, white text on dark ones. */

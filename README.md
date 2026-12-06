@@ -62,6 +62,15 @@ You can change all of these in **Options > Controls > Key Binds > UltMap**.
 - Set it up in game under Y → Settings → **Friends' web map...**. It only uploads while you're on the server you bound it to.
 - Server setup (VPS, PM2, Cloudflare tunnel): see [webmap/README.md](webmap/README.md).
 
+**Party & SAO tab**
+- **Party:** every online player is listed; click **Add** to put them in your party. Party members show **green** on both maps (heads get a green border, names are green). Players on your scoreboard team also count when the team has 8 or fewer players.
+- **Send to my party:** the Share screen whispers the waypoint or zone to each party member who is online (one whisper every 1.25 seconds, so the server's spam filter never kicks you). If your server has a party chat command, put it in `settings.json` as `"partyChatCommand": "p"` and it sends one message instead. **Accept shares from: Party only** ignores shares from anyone else.
+- **Safe zone toasts:** "Entering Safe Zone" / "Leaving Safe Zone". They come from your drawn zones and from the server's own safe-zone messages in chat or the action bar. If the server words them differently, set `serverZoneEnterPhrase` and `serverZoneLeavePhrase` in `settings.json`.
+- **Boss rooms:** a **Boss Room** waypoint (skull icon) drops where you first see a floor boss, or where a boss bar appears while you're in a labyrinth. To teach UltMap a new boss, aim at it, press Y, then click **Boss = mob I'm aiming at**. Any waypoint can use the boss or labyrinth icon (Edit → Icon).
+- **Compass bar:** a strip across the top of the screen with N/E/S/W, your waypoints and party members. The waypoint or party member you face shows its name and distance. It moves below boss bars.
+
+**Style (Settings tab):** Square, Round or **SAO**. SAO is a round minimap with a thin glowing ring (it takes the safe zone's color while you're inside one) and SAO-style toasts. Choosing SAO also turns on the compass bar. **Players** can show as Heads, Dots or OFF.
+
 **Settings tab:** every option is a clear ON/OFF button, and changes save right away. You can also open settings from the **Mods** menu: select UltMap, then **Config**.
 
 In the Nether, the map shows the floor you're standing on instead of the roof.
@@ -73,6 +82,7 @@ In the Nether, the map shows the floor you're standing on instead of the roof.
 | `config/ultmap/settings.json` | Your settings |
 | `config/ultmap/zones/<world>.json` | Safe zones, one file per world or server |
 | `config/ultmap/waypoints/<world>.json` | Waypoints, one file per world or server |
+| `config/ultmap/party/<world>.json` | Players you added to your party |
 | `ultmap/maps/<world>/<dimension>/` | The saved explored map (compressed) |
 
 ## Share code format (for Discord bots and tools)
@@ -85,7 +95,7 @@ A code is `ultmap1:` followed by **base64url** (no padding) of **raw DEFLATE** (
  "z":[{"n":"Spawn","d":"minecraft:overworld","c":5036890,"p":[[-20,-20],[20,-20],[20,20],[-20,20]]}]}
 ```
 
-`w` holds waypoints and `z` holds safe zones. `c` is an RGB color, and `p` is the list of corners as `[x, z]` block positions. UltMap treats codes from others as untrusted, and the importer enforces these limits:
+`w` holds waypoints and `z` holds safe zones. `c` is an RGB color, an optional `i` is a waypoint icon (`"boss"` or `"labyrinth"`), and `p` is the list of corners as `[x, z]` block positions. UltMap treats codes from others as untrusted, and the importer enforces these limits:
 
 - 256 KB of JSON at most, and 500 items
 - 3 to 256 corners per zone
