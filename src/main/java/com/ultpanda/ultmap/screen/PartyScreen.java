@@ -10,6 +10,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 
 import java.util.ArrayList;
@@ -97,6 +98,15 @@ public final class PartyScreen extends UltScreen {
         button(left, y, COL_W, "Party alerts: " + (s.partyAlertPercent <= 0 ? "OFF" : "HP " + s.partyAlertPercent + "% + online"),
                 () -> change(Settings::cyclePartyAlert));
         y += ROW;
+        int small = (COL_W - 6) / 4;
+        smallToggle(left, y, small, "Panel", st -> st.partyPanel, st -> st.partyPanel = !st.partyPanel);
+        smallToggle(left + (small + 2), y, small, "HP bars", st -> st.partyPanelHealth, st -> st.partyPanelHealth = !st.partyPanelHealth)
+                .active = s.partyPanel;
+        smallToggle(left + 2 * (small + 2), y, small, "Distance", st -> st.partyPanelDistance, st -> st.partyPanelDistance = !st.partyPanelDistance)
+                .active = s.partyPanel;
+        smallToggle(left + 3 * (small + 2), y, small, "Arrows", st -> st.partyPanelArrows, st -> st.partyPanelArrows = !st.partyPanelArrows)
+                .active = s.partyPanel;
+        y += ROW;
         y = toggle(left, y, "Server safe-zone messages", st -> st.serverZoneMessages, st -> st.serverZoneMessages = !st.serverZoneMessages);
         y = toggle(left, y, "Auto boss room markers", st -> st.autoMarkBossRooms, st -> st.autoMarkBossRooms = !st.autoMarkBossRooms);
         Button boss = button(left, y, COL_W, "Boss = mob I'm aiming at", this::teach);
@@ -158,6 +168,17 @@ public final class PartyScreen extends UltScreen {
         return y + ROW;
     }
 
+    /** A narrow toggle: green label when on, gray when off. */
+    private Button smallToggle(int x, int y, int w, String label, Function<Settings, Boolean> read, Consumer<Settings> flip) {
+        boolean on = read.apply(Settings.get());
+        Button b = Button.builder(Component.literal(label).withStyle(on ? ChatFormatting.GREEN : ChatFormatting.GRAY),
+                btn -> change(flip)).bounds(x, y, w, BUTTON_H).build();
+        b.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(
+                "Party panel" + (label.equals("Panel") ? "" : ": " + label) + " " + (on ? "ON" : "OFF") + ". Click to switch.")));
+        addRenderableWidget(b);
+        return b;
+    }
+
     private void change(Consumer<Settings> edit) {
         edit.accept(Settings.get());
         Settings.save();
@@ -186,7 +207,7 @@ public final class PartyScreen extends UltScreen {
         Settings s = Settings.get();
         int left = Math.max(10, width / 2 - COL_W - 6);
         g.text(font, "SAO", left, TOP + 8, 0xFFFFD866, true);
-        int y = TOP + 20 + 8 * ROW + 4;
+        int y = TOP + 20 + 9 * ROW + 4;
         y = wrap(g, "Boss Room drops where you first see a floor boss, or a boss bar appears in a labyrinth. "
                 + s.bossEntities.size() + " bosses known.", left, y, 0xFF9AA3B0);
         if (message != null) wrap(g, message, left, y + 4, 0xFF8FE08F);

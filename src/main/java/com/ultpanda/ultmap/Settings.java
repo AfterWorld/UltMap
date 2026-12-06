@@ -166,6 +166,11 @@ public final class Settings {
      * 0 = off. Uses only what the game already has: loaded players' health and the tab list.
      */
     public int partyAlertPercent = 25;
+    /** Party panel on the left of the screen (see hud/PartyPanel.java), and which parts it shows. */
+    public boolean partyPanel = true;
+    public boolean partyPanelHealth = true;
+    public boolean partyPanelDistance = true;
+    public boolean partyPanelArrows = true;
 
     /**
      * SAO boss markers: a "Boss Room" waypoint drops where you first see a boss (one of these entity ids),

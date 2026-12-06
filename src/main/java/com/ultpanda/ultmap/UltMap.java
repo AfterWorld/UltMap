@@ -46,5 +46,6 @@ public final class UltMap {
         event.registerAbove(VanillaGuiLayers.CAMERA_OVERLAYS, id("world_overlay"), WorldOverlay::render);
         event.registerAbove(id("world_overlay"), id("minimap"), MinimapHud::render);
         event.registerAbove(id("minimap"), id("compass"), com.ultpanda.ultmap.hud.CompassBar::render);
+        event.registerAbove(id("compass"), id("party_panel"), com.ultpanda.ultmap.hud.PartyPanel::render);
     }
 }
