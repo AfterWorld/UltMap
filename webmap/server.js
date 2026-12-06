@@ -159,6 +159,7 @@ function createServer(config, { log = console.log } = {}) {
       const page = isViewer(req) ? 'index.html' : 'locked.html';
       return send(res, isViewer(req) ? 200 : 401, fs.readFileSync(path.join(PUBLIC, page)), TYPES['.html'], { 'Cache-Control': 'no-store' });
     }
+    if (req.method === 'GET' && p === '/favicon.ico') return send(res, 204, '', 'image/x-icon', { 'Cache-Control': 'public, max-age=86400' });
     if (req.method === 'GET' && staticFiles.has(p)) {
       return send(res, 200, fs.readFileSync(staticFiles.get(p)), TYPES[path.extname(p)], { 'Cache-Control': 'public, max-age=3600' });
     }

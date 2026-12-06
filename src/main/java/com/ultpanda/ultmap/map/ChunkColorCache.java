@@ -45,6 +45,10 @@ public final class ChunkColorCache {
     }
 
     private final Map<Long, MapRegion> regions = new HashMap<>();
+    /** Chunks scanned since the last web map upload (only filled while the web map is on). */
+    private final java.util.LinkedHashSet<Long> uploadQueue = new java.util.LinkedHashSet<>();
+    private boolean trackUploads;
+    private static final int MAX_UPLOAD_QUEUE = 20_000;
     private final MapStorage storage = new MapStorage();
     private final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
     private boolean caveMode;
@@ -56,6 +60,66 @@ public final class ChunkColorCache {
 
     private static long key(int rx, int rz) {
         return ((long) rx << 32) ^ (rz & 0xFFFFFFFFL);
+    }
+
+    private static long chunkKey(int cx, int cz) {
+        return key(cx, cz);
+    }
+
+    // ------------------------------------------------------------------ web map uploads
+
+    public void setTrackUploads(boolean on) {
+        trackUploads = on;
+        if (!on) uploadQueue.clear();
+    }
+
+    public int pendingUploads() {
+        return uploadQueue.size();
+    }
+
+    /** Puts chunks back after a failed upload, so nothing is lost. */
+    public void requeue(java.util.List<Long> keys) {
+        for (Long k : keys) if (uploadQueue.size() < MAX_UPLOAD_QUEUE) uploadQueue.add(k);
+    }
+
+    /**
+     * Writes up to {@code max} queued chunks in the upload format the web map server reads
+     * (see webmap/lib/store.js parseUpload). Returns the chunk keys written, or an empty list.
+     */
+    public java.util.List<Long> writeUpload(java.io.DataOutputStream out, String dimension, int max) throws java.io.IOException {
+        java.util.List<Long> taken = new java.util.ArrayList<>();
+        java.util.List<Entry> entries = new java.util.ArrayList<>();
+        java.util.Iterator<Long> it = uploadQueue.iterator();
+        while (it.hasNext() && taken.size() < max) {
+            long k = it.next();
+            it.remove();
+            Entry e = get((int) (k >> 32), (int) k);
+            if (e == null) continue;
+            taken.add(k);
+            entries.add(e);
+        }
+        if (taken.isEmpty()) return taken;
+        byte[] dim = dimension.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        out.writeBytes("UMU1");
+        out.writeByte(dim.length);
+        out.write(dim);
+        out.writeLong(System.currentTimeMillis());
+        out.writeShort(taken.size());
+        for (int i = 0; i < taken.size(); i++) {
+            long k = taken.get(i);
+            Entry e = entries.get(i);
+            out.writeInt((int) (k >> 32));
+            out.writeInt((int) k);
+            out.writeLong(e.scannedAt);
+            for (int c : e.color) {
+                out.writeByte(c >> 16);
+                out.writeByte(c >> 8);
+                out.writeByte(c);
+            }
+            for (short h : e.height) out.writeShort(h);
+            out.write(e.waterDepth);
+        }
+        return taken;
     }
 
     // ------------------------------------------------------------------ lifecycle
@@ -71,6 +135,7 @@ public final class ChunkColorCache {
     public void close() {
         saveDirty();
         regions.clear();
+        uploadQueue.clear(); // chunks belong to the world/dimension we're leaving
         storage.setDirectory(null);
     }
 
@@ -188,6 +253,7 @@ public final class ChunkColorCache {
                     scanChunk(level, chunk, cx, cz, region.chunks[idx]);
                     region.chunks[idx].scannedAt = now;
                     region.dirty = true;
+                    if (trackUploads && uploadQueue.size() < MAX_UPLOAD_QUEUE) uploadQueue.add(chunkKey(cx, cz));
                     budget--;
                     changed = true;
                 }

@@ -23,6 +23,8 @@ public final class SafeZone {
     public String dimension = "minecraft:overworld";
     public int color = com.ultpanda.ultmap.data.Palette.DEFAULT;
     public List<Point> points = new ArrayList<>();
+    /** Shown on the friends' web map. */
+    public boolean web;
 
     private transient int minX, minZ, maxX, maxZ;
     private transient boolean boundsReady;

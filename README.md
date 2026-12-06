@@ -55,6 +55,11 @@ You can change all of these in **Options > Controls > Key Binds > UltMap**.
 - When another UltMap player shares something, a message appears and it shows up at the top of the Waypoints and Safe Zones tabs, with **Add** and **Ignore**.
 - **Codes** button: export all your waypoints, zones or both as one code (press Ctrl+C to copy it), or paste a code from a friend to import it. Anything you already have is skipped.
 
+**Friends' web map**
+- A private browser map at your own address, for example `map.opcdiscord.com`, merged from what every friend explores. It shows safe zones and waypoints that their owners mark **Web map: ON**, and live positions for friends who turn on **Share my live position**.
+- Set it up in game under Y → Settings → **Friends' web map...**. It only uploads while you're on the server you bound it to.
+- Server setup (VPS, PM2, Cloudflare tunnel): see [webmap/README.md](webmap/README.md).
+
 **Settings tab:** every option is a clear ON/OFF button, and changes save right away. You can also open settings from the **Mods** menu: select UltMap, then **Config**.
 
 In the Nether, the map shows the floor you're standing on instead of the roof.

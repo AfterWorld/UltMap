@@ -83,6 +83,16 @@ public final class Settings {
     // Big map
     public boolean mapChunkGrid = false;
 
+    // Friends' web map (see webmap/README.md). Off until set up in Y > Settings > Web map.
+    public boolean webMapEnabled = false;
+    public String webMapUrl = "https://map.opcdiscord.com";
+    public String webMapToken = "";
+    /** Uploads only happen while connected to this server (set with "Use this server"). */
+    public String webMapServer = "";
+    public boolean webMapUploadExploration = true;
+    /** Opt-in: show my live position to friends on the web map. */
+    public boolean webMapSharePosition = false;
+
     // Players and waypoints
     public boolean showPlayers = true;
     public boolean showPlayerNames = true;

@@ -21,6 +21,7 @@ public final class WaypointEditScreen extends Screen {
 
     private String name, xs, ys, zs;
     private int color;
+    private boolean web;
     private boolean confirmDelete;
     private String error;
 
@@ -34,6 +35,7 @@ public final class WaypointEditScreen extends Screen {
         this.ys = String.valueOf(target.y);
         this.zs = String.valueOf(target.z);
         this.color = target.color;
+        this.web = target.web;
     }
 
     @Override
@@ -51,7 +53,12 @@ public final class WaypointEditScreen extends Screen {
             color = Palette.next(color);
             clearWidgets();
             init();
-        }).bounds(cx - 100, y, 200, 20).build());
+        }).bounds(cx - 100, y, 98, 20).build());
+        addRenderableWidget(Button.builder(Component.literal("Web map: " + (web ? "ON" : "OFF")), b -> {
+            web = !web;
+            clearWidgets();
+            init();
+        }).bounds(cx + 2, y, 98, 20).build());
         y += 28;
         addRenderableWidget(Button.builder(Component.literal("Save"), b -> save()).bounds(cx - 100, y, 64, 20).build());
         addRenderableWidget(Button.builder(Component.literal("Cancel"), b -> back()).bounds(cx - 32, y, 64, 20).build());
@@ -85,6 +92,7 @@ public final class WaypointEditScreen extends Screen {
         target.y = y;
         target.z = z;
         target.color = color;
+        target.web = web;
         if (isNew) {
             MapState.WAYPOINTS.add(target);
         } else {

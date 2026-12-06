@@ -53,6 +53,7 @@ final class ClientEvents {
 
         trackDeath(mc, player);
         trackZone(mc, player);
+        com.ultpanda.ultmap.web.WebMapSync.tick();
     }
 
     private static void enterLevel(ClientLevel level) {

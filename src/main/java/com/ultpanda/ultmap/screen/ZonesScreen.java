@@ -47,6 +47,11 @@ public final class ZonesScreen extends UltScreen {
         for (int i = scroll; i < zones.size() && i < scroll + rowsPerPage(); i++) {
             SafeZone zone = zones.get(i);
             int x = right - 266;
+            button(x - 48, y, 46, zone.web ? "Web: ON" : "Web: off", () -> {
+                zone.web = !zone.web;
+                MapState.ZONES.save();
+                MapState.markersChanged();
+            });
             button(x, y, 52, "Rename", () -> Minecraft.getInstance().gui.setScreen(
                     new TextInputScreen(this, "Rename safe zone", zone.name, newName -> {
                         zone.name = newName;

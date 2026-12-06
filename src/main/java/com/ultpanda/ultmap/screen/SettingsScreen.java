@@ -47,7 +47,10 @@ public final class SettingsScreen extends UltScreen {
         y += ROW;
         y = toggle(left, y, "Coordinates", st -> st.showCoords, st -> st.showCoords = !st.showCoords);
         y = toggle(left, y, "Biome name", st -> st.showBiome, st -> st.showBiome = !st.showBiome);
-        toggle(left, y, "Zone name under map", st -> st.showZoneStatus, st -> st.showZoneStatus = !st.showZoneStatus);
+        y = toggle(left, y, "Zone name under map", st -> st.showZoneStatus, st -> st.showZoneStatus = !st.showZoneStatus);
+        y += 6;
+        button(left, y, COL_W, "Friends' web map...",
+                () -> net.minecraft.client.Minecraft.getInstance().gui.setScreen(new WebMapScreen(this)));
 
         // Right column: what is drawn on top.
         y = TOP + 20;

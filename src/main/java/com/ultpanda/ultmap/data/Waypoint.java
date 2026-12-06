@@ -9,6 +9,8 @@ public final class Waypoint {
     public boolean hidden;
     /** Added automatically when you died. */
     public boolean death;
+    /** Shown on the friends' web map. */
+    public boolean web;
 
     public boolean isValid() {
         return name != null && dimension != null;
