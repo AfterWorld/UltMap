@@ -41,7 +41,15 @@ public final class NameLabels {
     /** Same, with each player's name in its own color (party members are green). */
     public static <T> void draw(GuiGraphicsExtractor g, Font font, List<Clusters.Group<T>> groups,
                                 Function<T, String> name, int headSize, int[] bounds, Function<T, Integer> colorOf) {
+        draw(g, font, groups, name, headSize, bounds, colorOf, null);
+    }
+
+    /** Same, and no label may cover {@code keepClear} ({x1, y1, x2, y2}, e.g. your own arrow), or null. */
+    public static <T> void draw(GuiGraphicsExtractor g, Font font, List<Clusters.Group<T>> groups,
+                                Function<T, String> name, int headSize, int[] bounds, Function<T, Integer> colorOf,
+                                int[] keepClear) {
         List<int[]> placed = new ArrayList<>();
+        if (keepClear != null) placed.add(keepClear);
         int lineH = Draw.LINE_H + 1;
         for (Clusters.Group<T> group : groups) {
             List<String> lines = lines(group.members(), name);

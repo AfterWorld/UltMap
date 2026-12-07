@@ -9,7 +9,12 @@ import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.ViewportEvent;
@@ -99,8 +104,7 @@ public final class WorldOverlay {
                         hasPrev = false;
                         continue;
                     }
-                    int ground = MapState.CACHE.surfaceY(Mth.floor(x), Mth.floor(z));
-                    double y = (ground == Integer.MIN_VALUE ? fallbackY : ground) + 0.05;
+                    double y = groundY(player, Mth.floor(x), Mth.floor(z), fallbackY) + 0.05;
                     if (hasPrev) {
                         projector.toCamera(prevX, prevY, prevZ, a);
                         projector.toCamera(x, y, z, b);
@@ -116,8 +120,7 @@ public final class WorldOverlay {
                 }
                 // A short post at each corner makes the shape easy to read.
                 if (Math.hypot(p1.x + 0.5 - px, p1.z + 0.5 - pz) <= BORDER_RANGE) {
-                    int ground = MapState.CACHE.surfaceY(p1.x, p1.z);
-                    double y = ground == Integer.MIN_VALUE ? fallbackY : ground;
+                    double y = groundY(player, p1.x, p1.z, fallbackY);
                     projector.toCamera(p1.x + 0.5, y, p1.z + 0.5, a);
                     projector.toCamera(p1.x + 0.5, y + 1.5, p1.z + 0.5, b);
                     if (Projector.clipNear(a, b) && projector.toScreen(a, sa) && projector.toScreen(b, sb)) {
@@ -126,5 +129,55 @@ public final class WorldOverlay {
                 }
             }
         }
+    }
+
+    // ------------------------------------------------------------------ ground height for borders
+
+    /** Ground heights by column, refreshed every second so the border follows block changes but stays cheap. */
+    private static final it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap GROUND = new it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap();
+    private static long groundClearedAt;
+    /** How far above you the border looks for ground, so a roof or SAO's invisible ceiling is never "the ground". */
+    private static final int ABOVE_PLAYER = 16, MAX_DESCENT = 48;
+
+    /**
+     * Where a border should sit at this column: the walkable ground, not the top of a tree. The map's own height
+     * is the highest block (leaves, logs), which made borders spike up every tree they crossed. This uses the
+     * loaded world: start at the highest non-leaf block (but no more than 16 above you, which skips roofs and
+     * ceilings), then step down through logs, leaves, plants, snow and anything else you can walk through.
+     * Chunks that aren't loaded fall back to the map, then to your own height.
+     */
+    static int groundY(LocalPlayer player, int x, int z, int fallbackY) {
+        long now = System.currentTimeMillis();
+        if (now - groundClearedAt > 1000 || GROUND.size() > 20_000) {
+            GROUND.clear();
+            groundClearedAt = now;
+        }
+        long key = BlockPos.asLong(x, 0, z);
+        if (GROUND.containsKey(key)) return GROUND.get(key);
+        int y = findGround((ClientLevel) player.level(), x, z, fallbackY);
+        GROUND.put(key, y);
+        return y;
+    }
+
+    private static int findGround(ClientLevel level, int x, int z, int fallbackY) {
+        if (!level.hasChunk(x >> 4, z >> 4) || MapState.caveMode) {
+            int ground = MapState.CACHE.surfaceY(x, z);
+            return ground == Integer.MIN_VALUE ? fallbackY : ground;
+        }
+        int y = Math.min(level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), fallbackY + ABOVE_PLAYER);
+        int bottom = Math.max(level.getMinY(), y - MAX_DESCENT);
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        while (y > bottom) {
+            BlockState below = level.getBlockState(pos.set(x, y - 1, z));
+            if (isGround(below)) return y;
+            y--;
+        }
+        return fallbackY;
+    }
+
+    /** Solid ground you could stand on: not a trunk, leaves, plants, snow layers or air. */
+    private static boolean isGround(BlockState state) {
+        if (state.isAir() || state.is(BlockTags.LOGS) || state.is(BlockTags.LEAVES)) return false;
+        return state.blocksMotion() || !state.getFluidState().isEmpty();
     }
 }
