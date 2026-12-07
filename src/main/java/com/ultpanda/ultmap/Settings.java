@@ -68,7 +68,7 @@ public final class Settings {
 
     /** Which NPCs the maps show (see npc/Npcs.java). */
     public enum NpcFilter {
-        ALL("All"), QUEST("Quest only"), OFF("OFF");
+        ALL("All"), QUEST("Quest"), OFF("OFF");
 
         public final String label;
 

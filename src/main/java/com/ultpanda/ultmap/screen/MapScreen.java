@@ -74,6 +74,8 @@ public final class MapScreen extends UltScreen {
     private EditBox searchBox;
     /** Waypoints and zones matching the search box, shown as a dropdown under it. */
     private final List<Object> results = new ArrayList<>();
+    /** The NPC list the search results were built from; rebuilt when a new scan replaces it. */
+    private List<Npcs.Npc> resultsNpcs = List.of();
     private static final int RESULT_H = 12, MAX_RESULTS = 6;
 
     public MapScreen() {
@@ -121,14 +123,14 @@ public final class MapScreen extends UltScreen {
                     Settings.save();
                     refresh();
                 });
-                Button npcs = button(x, y, 96, "NPCs: " + Settings.get().npcFilter.label, () -> {
+                Button npcs = button(x, y, Math.max(40, Math.min(76, width - x - 4)), "NPCs: " + Settings.get().npcFilter.label, () -> {
                     Settings.get().npcFilter = Settings.get().npcFilter.next();
                     Settings.save();
                     refresh();
                 });
                 npcs.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(
                         "NPCs near you: All, Quest only (green gem) or OFF. Also on the minimap.")));
-                x += 100;
+                x += 80;
                 if (selected != null) {
                     x += 8;
                     x = add(x, y, 76, "Edit Shape", this::startEditShape);
@@ -196,9 +198,13 @@ public final class MapScreen extends UltScreen {
         for (SafeZone z : MapState.ZONES.inDimension(MapState.dimension)) {
             if (z.name.toLowerCase(Locale.ROOT).contains(q)) results.add(z);
         }
+        // Up to 3 matching NPCs go right after players, so waypoints and zones can't push them out.
+        List<Object> npcs = new ArrayList<>();
         for (Npcs.Npc n : Npcs.shown()) {
-            if (n.name().toLowerCase(Locale.ROOT).contains(q)) results.add(n);
+            if (npcs.size() < 3 && n.name().toLowerCase(Locale.ROOT).contains(q)) npcs.add(n);
         }
+        results.addAll(0, npcs);
+        resultsNpcs = Npcs.all();
         // Players the game has loaded near you (party first). Nobody further away can be found: fair play.
         Minecraft mc = Minecraft.getInstance();
         if (mc.level != null && Settings.get().showPlayers) {
@@ -407,6 +413,7 @@ public final class MapScreen extends UltScreen {
             onClose();
             return;
         }
+        if (!search.isBlank() && resultsNpcs != Npcs.all()) updateResults();
         double halfW = width / 2.0 / zoom(), halfH = height / 2.0 / zoom();
         int radius = Math.min(40, (int) Math.ceil(Math.max(halfW, halfH) / 16.0) + 1);
         boolean changed = MapState.CACHE.refresh(mc.level, Mth.floor(centerX) >> 4, Mth.floor(centerZ) >> 4,

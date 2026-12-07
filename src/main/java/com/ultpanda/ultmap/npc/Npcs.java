@@ -41,8 +41,8 @@ import java.util.Locale;
 public final class Npcs {
     /** Rescan every half second; NPCs barely move. */
     private static final int SCAN_EVERY_TICKS = 10;
-    /** Horizontal reach of the scan; the game unloads entities long before this anyway. */
-    private static final double RANGE = 320;
+    /** Horizontal reach of the scan; servers rarely send entities further than this. */
+    private static final double RANGE = 160;
     private static final int MAX_NPCS = 200;
     public static final int COLOR = 0xFF68D8EE;       // SAO waypoint cyan
     public static final int QUEST_COLOR = 0xFF5EE05E; // the gem's green
@@ -89,14 +89,24 @@ public final class Npcs {
         }
         if (++ticks < SCAN_EVERY_TICKS) return;
         ticks = 0;
-        AABB box = player.getBoundingBox().inflate(RANGE, 256, RANGE);
-        List<Entity> found = level.getEntitiesOfClass(Entity.class, box, e -> e.isAlive() && isNpc(e));
+        // One pass over the loaded entities collects both NPCs and possible floating quest markers.
+        AABB box = player.getBoundingBox().inflate(RANGE, 128, RANGE);
+        List<Entity> found = new ArrayList<>();
+        List<Entity> markers = new ArrayList<>();
+        level.getEntities(player, box, e -> {
+            if (!e.isAlive()) return false;
+            if (isNpc(e)) {
+                if (!e.isInvisibleTo(player)) found.add(e);
+            } else if (isMarkerEntity(e)) {
+                markers.add(e);
+            }
+            return false; // collected above; nothing to return
+        });
         found.sort(Comparator.comparingDouble(e -> e.distanceToSqr(player)));
-        List<Npc> out = new ArrayList<>(Math.min(found.size(), MAX_NPCS));
-        for (Entity e : found) {
-            if (out.size() >= MAX_NPCS) break;
-            if (e.isInvisibleTo(player)) continue;
-            out.add(new Npc(e.getId(), nameOf(e), typeId(e), e.getX(), e.getY(), e.getZ(), isQuestGiver(level, e)));
+        int n = Math.min(found.size(), MAX_NPCS);
+        List<Npc> out = new ArrayList<>(n);
+        for (Entity e : found.subList(0, n)) {
+            out.add(new Npc(e.getId(), nameOf(e), typeId(e), e.getX(), e.getY(), e.getZ(), isQuestGiver(e, markers)));
         }
         current = List.copyOf(out);
     }
@@ -133,10 +143,17 @@ public final class Npcs {
     }
 
     /** A kind you marked as quest giver, or an item / display / marker stand floating above its head. */
-    static boolean isQuestGiver(ClientLevel level, Entity npc) {
+    static boolean isQuestGiver(Entity npc, List<Entity> markers) {
         if (Settings.get().questNpcEntities.contains(typeId(npc))) return true;
         for (Entity p : npc.getPassengers()) if (isMarkerEntity(p)) return true;
-        return !level.getEntities(npc, aboveHead(npc), Npcs::isMarkerEntity).isEmpty();
+        if (markers.isEmpty()) return false;
+        AABB head = aboveHead(npc);
+        for (Entity m : markers) if (head.contains(m.position())) return true;
+        return false;
+    }
+
+    private static boolean isQuestGiver(ClientLevel level, Entity npc) {
+        return isQuestGiver(npc, level.getEntities(npc, aboveHead(npc), Npcs::isMarkerEntity));
     }
 
     /** A small box from just above the head to about a block and a half higher. */
