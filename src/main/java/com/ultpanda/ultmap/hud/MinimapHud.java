@@ -225,7 +225,8 @@ public final class MinimapHud {
         if (names) {
             int[] bounds = {view.x() + 1, view.y() + 1, view.x() + view.size() - 1, view.y() + view.size() - 1};
             NameLabels.draw(g, font, groups, m -> label(m.player(), m.dist(), distance), headSize, bounds,
-                    m -> labelColor(m.player()));
+                    m -> labelColor(m.player()),
+                    new int[]{view.cx() - 7, view.cy() - 7, view.cx() + 8, view.cy() + 8}); // never over your own arrow
         }
     }
 

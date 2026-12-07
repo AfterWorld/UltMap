@@ -539,7 +539,9 @@ public final class MapScreen extends UltScreen {
                 com.ultpanda.ultmap.hud.NameLabels.draw(g, font, groups,
                         p -> com.ultpanda.ultmap.hud.MinimapHud.label(p, horizontalDistance(self, p), distance), 10,
                         new int[]{0, HEADER_H, width, height},
-                        com.ultpanda.ultmap.hud.MinimapHud::labelColor);
+                        com.ultpanda.ultmap.hud.MinimapHud::labelColor,
+                        new int[]{(int) screenX(self.getX()) - 7, (int) screenY(self.getZ()) - 7,
+                                (int) screenX(self.getX()) + 8, (int) screenY(self.getZ()) + 8});
             }
             Draw.playerArrow(g, (float) screenX(self.getX()), (float) screenY(self.getZ()), self.getViewYRot(partialTick), 1.0f);
         }
