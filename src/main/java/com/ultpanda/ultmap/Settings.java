@@ -162,6 +162,11 @@ public final class Settings {
     /** Party members' heads and dots are tinted by their health (green, yellow, red) instead of plain green. */
     public boolean partyHealthColors = true;
     /**
+     * Orange / red players on the map: SAO's PK gem for players loaded near you (read from the player entity,
+     * never the server's player list), or the tag you gave them in the Party &amp; SAO tab.
+     */
+    public boolean pkColors = true;
+    /**
      * Toast when a party member's health drops to this percent, goes down, comes online or goes offline.
      * 0 = off. Uses only what the game already has: loaded players' health and the tab list.
      */

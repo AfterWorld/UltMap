@@ -5,6 +5,8 @@ import com.ultpanda.ultmap.MapState;
 import com.ultpanda.ultmap.Settings;
 import com.ultpanda.ultmap.party.Party;
 import com.ultpanda.ultmap.party.PartyRules;
+import com.ultpanda.ultmap.pk.Pk;
+import com.ultpanda.ultmap.pk.PkRules;
 import com.ultpanda.ultmap.share.ChatShare;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
@@ -21,7 +23,8 @@ import java.util.function.Function;
 
 /**
  * Party & SAO tab: tick who is in your party (they show green, and "Send to party" goes to them),
- * plus the SAO options: compass bar, boss room markers and server safe-zone messages.
+ * plus the SAO options: compass bar, PK colors, boss room markers and server safe-zone messages.
+ * The PK button tags a player orange or red yourself (used when SAO's gem can't be read).
  * The search box filters the player list; typing a full name that isn't online offers to add it anyway.
  * "Find" opens the map on a party member, when the game has them loaded near you.
  */
@@ -29,6 +32,7 @@ public final class PartyScreen extends UltScreen {
     private static final int COL_W = 200;
     private static final int ROW = 22, LIST_ROW = 22;
     private static final int SEARCH_H = 24;
+    private static final int PK_W = 44;
     private static int scroll;
     private static String query = "";
     private String message;
@@ -95,6 +99,7 @@ public final class PartyScreen extends UltScreen {
                 () -> change(st -> st.sharesFromPartyOnly = !st.sharesFromPartyOnly));
         y += ROW;
         y = toggle(left, y, "Party health colors", st -> st.partyHealthColors, st -> st.partyHealthColors = !st.partyHealthColors);
+        y = toggle(left, y, "PK colors (nearby players)", st -> st.pkColors, st -> st.pkColors = !st.pkColors);
         button(left, y, COL_W, "Party alerts: " + (s.partyAlertPercent <= 0 ? "OFF" : "HP " + s.partyAlertPercent + "% + online"),
                 () -> change(Settings::cyclePartyAlert));
         y += ROW;
@@ -134,6 +139,17 @@ public final class PartyScreen extends UltScreen {
             });
             find.active = loaded != null;
             find.visible = isOnline(name);
+            PkRules.Status tag = Pk.TAGS.get(name);
+            Button pk = Button.builder(Component.literal(tag.flagged() ? (tag == PkRules.Status.RED ? "Red" : "Orange") : "PK")
+                            .withColor((tag.flagged() ? tag.color : 0xFF9AA3B0) & 0xFFFFFF),
+                    btn -> {
+                        Pk.TAGS.cycle(name);
+                        MapState.minimapDirty = true;
+                        refresh();
+                    }).bounds(right - 74 - 4 - 36 - 4 - PK_W, ly, PK_W, BUTTON_H).build();
+            pk.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(
+                    "Your own PK tag: none, orange, red. Shown on the map when SAO's gem can't be read.")));
+            addRenderableWidget(pk);
             ly += LIST_ROW;
         }
     }
@@ -208,7 +224,7 @@ public final class PartyScreen extends UltScreen {
         Settings s = Settings.get();
         int left = Math.max(10, width / 2 - COL_W - 6);
         g.text(font, "SAO", left, TOP + 8, 0xFFFFD866, true);
-        int y = TOP + 20 + 9 * ROW + 4;
+        int y = TOP + 20 + 10 * ROW + 4;
         y = wrap(g, "Boss Room drops where you first see a floor boss, or a boss bar appears in a labyrinth. "
                 + s.bossEntities.size() + " bosses known.", left, y, 0xFF9AA3B0);
         if (message != null) wrap(g, message, left, y + 4, 0xFF8FE08F);
@@ -221,7 +237,7 @@ public final class PartyScreen extends UltScreen {
             g.text(font, query.isBlank() ? "Nobody else is online." : "No player matches.", lx, listTop() + 6, 0xFF9AA3B0, false);
         }
         int ly = listTop();
-        int nameW = width - 10 - 74 - 4 - 36 - 4 - lx;
+        int nameW = width - 10 - 74 - 4 - 36 - 4 - PK_W - 4 - lx;
         for (int i = scroll; i < rows.size() && i < scroll + rowsPerPage(); i++) {
             String name = rows.get(i);
             boolean member = Party.isMember(name);
@@ -240,12 +256,15 @@ public final class PartyScreen extends UltScreen {
                 }
             } else if (!online) {
                 suffix = " (offline)";
+            } else if (loaded != null) {
+                int pkColor = Pk.color(loaded); // orange / red name for flagged players near you
+                if (pkColor != 0) color = pkColor;
             }
             String text = font.plainSubstrByWidth(name, Math.max(20, nameW - font.width(suffix))) + suffix;
             g.text(font, text, lx, ly + 6, color, true);
             ly += LIST_ROW;
         }
-        String hint = "Find works for players near you. Middle-click the map to rally.";
+        String hint = "Find and PK colors work for players near you. Middle-click the map to rally.";
         g.text(font, hint, lx, height - 16, 0xFF9AA3B0, false);
     }
 

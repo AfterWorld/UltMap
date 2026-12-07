@@ -64,6 +64,7 @@ You can change all of these in **Options > Controls > Key Binds > UltMap**.
 
 **Party & SAO tab**
 - **Party:** every online player is listed; click **Add** to put them in your party. Party members show **green** on both maps (heads get a green border, names are green). Players on your scoreboard team also count when the team has 8 or fewer players.
+- **PK colors (nearby players):** with SAO installed, players near you show **orange** or **red** on both maps and the compass bar when SAO's gem over their head is orange or red. UltMap reads that gem from the player the game already has loaded, so it only works for players you could see anyway (never a radar of the whole server). If an SAO update stops that from working, click **PK** next to a name in the list to tag them orange or red yourself. Party members keep their party color.
 - **Send to my party:** the Share screen whispers the waypoint or zone to each party member who is online (one whisper every 1.25 seconds, so the server's spam filter never kicks you). If your server has a party chat command, put it in `settings.json` as `"partyChatCommand": "p"` and it sends one message instead. **Accept shares from: Party only** ignores shares from anyone else.
 - **Safe zone toasts:** "Entering Safe Zone" / "Leaving Safe Zone". They come from your drawn zones and from the server's own safe-zone messages in chat or the action bar. If the server words them differently, set `serverZoneEnterPhrase` and `serverZoneLeavePhrase` in `settings.json`.
 - **Boss rooms:** a **Boss Room** waypoint (skull icon) drops where you first see a floor boss, or where a boss bar appears while you're in a labyrinth. To teach UltMap a new boss, aim at it, press Y, then click **Boss = mob I'm aiming at**. Any waypoint can use the boss or labyrinth icon (Edit → Icon).
@@ -83,6 +84,7 @@ In the Nether, the map shows the floor you're standing on instead of the roof.
 | `config/ultmap/zones/<world>.json` | Safe zones, one file per world or server |
 | `config/ultmap/waypoints/<world>.json` | Waypoints, one file per world or server |
 | `config/ultmap/party/<world>.json` | Players you added to your party |
+| `config/ultmap/pk/<world>.json` | Players you tagged orange or red |
 | `ultmap/maps/<world>/<dimension>/` | The saved explored map (compressed) |
 
 ## Share code format (for Discord bots and tools)

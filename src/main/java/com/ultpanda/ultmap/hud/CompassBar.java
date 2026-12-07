@@ -118,6 +118,7 @@ public final class CompassBar {
                 if (other == player || other.isSpectator() || other.isInvisibleTo(player)) continue;
                 String name = other.getGameProfile().name();
                 int color = Party.colorOf(other);
+                if (color == 0) color = com.ultpanda.ultmap.pk.Pk.color(other); // orange / red PK players too
                 if (color == 0) continue;
                 double ox = Mth.lerp(partial, other.xOld, other.getX()), oz = Mth.lerp(partial, other.zOld, other.getZ());
                 double rel = CompassMath.relative(CompassMath.bearing(ox - px, oz - pz), heading);

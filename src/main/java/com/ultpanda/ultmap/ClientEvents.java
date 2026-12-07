@@ -71,6 +71,7 @@ final class ClientEvents {
         MapState.ZONES.load(worldKey);
         MapState.WAYPOINTS.load(worldKey);
         Party.MANUAL.load(worldKey);
+        com.ultpanda.ultmap.pk.Pk.TAGS.load(worldKey);
         MapState.CACHE.open(FMLPaths.GAMEDIR.get().resolve(UltMap.MODID).resolve("maps")
                 .resolve(worldKey).resolve(WorldKeys.safe(MapState.dimension)));
         MapState.currentZone = null;
@@ -100,6 +101,7 @@ final class ClientEvents {
         MapState.ZONES.unload();
         MapState.WAYPOINTS.unload();
         Party.MANUAL.unload();
+        com.ultpanda.ultmap.pk.Pk.TAGS.unload();
         MapState.currentZone = null;
         NearbyAlert.reset();
         ZoneEvents.reset();
