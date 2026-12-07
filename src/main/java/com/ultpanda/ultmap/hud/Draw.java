@@ -158,15 +158,10 @@ public final class Draw {
         }
     }
 
-    /**
-     * NPC marker centered on (cx, cy): a small cyan diamond, or a bigger green gem with a white glint for
-     * quest givers (like the gem SAO floats above their heads).
-     */
-    public static void npc(GuiGraphicsExtractor g, int cx, int cy, boolean quest) {
-        int r = quest ? 4 : 3;
-        diamond(g, cx, cy, r + 1, 0xFF000000);
-        diamond(g, cx, cy, r, quest ? com.ultpanda.ultmap.npc.Npcs.QUEST_COLOR : com.ultpanda.ultmap.npc.Npcs.COLOR);
-        if (quest) g.fill(cx - 1, cy - 2, cx, cy - 1, 0xFFFFFFFF);
+    /** NPC marker: a small cyan diamond with a dark outline, centered on (cx, cy). */
+    public static void npc(GuiGraphicsExtractor g, int cx, int cy) {
+        diamond(g, cx, cy, 4, 0xFF000000);
+        diamond(g, cx, cy, 3, com.ultpanda.ultmap.npc.Npcs.COLOR);
     }
 
     private static void diamond(GuiGraphicsExtractor g, int cx, int cy, int r, int color) {

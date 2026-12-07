@@ -243,16 +243,12 @@ public final class MinimapHud {
         return distance ? name + " " + Draw.distance(dist) : name;
     }
 
-    /** NPCs inside the map (no edge pinning: they are only useful nearby). Quest givers are drawn on top. */
+    /** NPCs inside the map (no edge pinning: they are only useful nearby). */
     private static void drawNpcs(GuiGraphicsExtractor g, View view, float partial) {
-        List<com.ultpanda.ultmap.npc.Npcs.Npc> npcs = com.ultpanda.ultmap.npc.Npcs.shown();
-        for (int pass = 0; pass < 2; pass++) {
-            for (com.ultpanda.ultmap.npc.Npcs.Npc n : npcs) {
-                if (n.quest() != (pass == 1)) continue;
-                double[] p = com.ultpanda.ultmap.npc.Npcs.position(n, partial);
-                double sx = view.sx(p[0]), sy = view.sy(p[1]);
-                if (view.inside(sx, sy, 5)) Draw.npc(g, (int) sx, (int) sy, n.quest());
-            }
+        for (com.ultpanda.ultmap.npc.Npcs.Npc n : com.ultpanda.ultmap.npc.Npcs.shown()) {
+            double[] p = com.ultpanda.ultmap.npc.Npcs.position(n, partial);
+            double sx = view.sx(p[0]), sy = view.sy(p[1]);
+            if (view.inside(sx, sy, 5)) Draw.npc(g, (int) sx, (int) sy);
         }
     }
 

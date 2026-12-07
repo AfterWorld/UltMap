@@ -66,21 +66,6 @@ public final class Settings {
         }
     }
 
-    /** Which NPCs the maps show (see npc/Npcs.java). */
-    public enum NpcFilter {
-        ALL("All"), QUEST("Quest"), OFF("OFF");
-
-        public final String label;
-
-        NpcFilter(String label) {
-            this.label = label;
-        }
-
-        public NpcFilter next() {
-            return values()[(ordinal() + 1) % values().length];
-        }
-    }
-
     public enum Quality {
         HIGH("High", 1.0), BALANCED("Balanced", 0.75), PERFORMANCE("Performance", 0.5);
 
@@ -162,10 +147,8 @@ public final class Settings {
     /** Popup (and sound, if alert sounds are on) when another player comes this close; 0 = off. */
     public int nearbyAlertBlocks = 50;
     public boolean showWaypoints = true;
-    /** NPCs (player-shaped non-players, like SAO's town NPCs) on both maps: all, only quest givers, or none. */
-    public NpcFilter npcFilter = NpcFilter.ALL;
-    /** NPC kinds (entity ids) marked with "Mark quest NPC"; every NPC of such a kind shows as a quest giver. */
-    public List<String> questNpcEntities = new ArrayList<>();
+    /** NPCs (player-shaped non-players, like SAO's town NPCs) on both maps. */
+    public boolean showNpcs = true;
     public boolean waypointLabelsInWorld = true;
 
     // Party (see party/Party.java)
@@ -389,8 +372,6 @@ public final class Settings {
         if (hudStyle == null) hudStyle = HudStyle.CLASSIC;
         if (playerIcons == null) playerIcons = PlayerIcons.HEADS;
         bossEntities = cleanPatterns(bossEntities, DEFAULT_BOSS_ENTITIES);
-        if (npcFilter == null) npcFilter = NpcFilter.ALL;
-        questNpcEntities = cleanPatterns(questNpcEntities, List.of());
         if (partyChatCommand == null) partyChatCommand = "";
         partyChatCommand = partyChatCommand.trim();
         if (partyChatCommand.startsWith("/")) partyChatCommand = partyChatCommand.substring(1);
