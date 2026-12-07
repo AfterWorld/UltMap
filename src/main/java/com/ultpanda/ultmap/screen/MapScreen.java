@@ -527,7 +527,7 @@ public final class MapScreen extends UltScreen {
             List<Clusters.Group<AbstractClientPlayer>> groups = playerGroups(self);
             for (int i = groups.size() - 1; i >= 0; i--) {
                 Clusters.Group<AbstractClientPlayer> group = groups.get(i);
-                int party = Party.groupColor(group.members()); // 0 = nobody in the group is in your party
+                int party = com.ultpanda.ultmap.pk.Pk.markColor(group.members()); // party, else PK color; 0 = neither
                 if (Settings.get().playerIcons == Settings.PlayerIcons.DOTS) {
                     Draw.dot(g, (int) group.x(), (int) group.y(), 3, party != 0 ? party : 0xFFFFFFFF);
                 } else {

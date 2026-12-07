@@ -5,6 +5,7 @@ import com.ultpanda.ultmap.Settings;
 import com.ultpanda.ultmap.data.Waypoint;
 import com.ultpanda.ultmap.map.SmoothPainter;
 import com.ultpanda.ultmap.party.Party;
+import com.ultpanda.ultmap.pk.Pk;
 import com.ultpanda.ultmap.zone.SafeZone;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
@@ -212,7 +213,7 @@ public final class MinimapHud {
             PlayerMark m = group.first();
             List<AbstractClientPlayer> players = new ArrayList<>();
             for (PlayerMark member : group.members()) players.add(member.player());
-            int party = Party.groupColor(players); // 0 = nobody in the group is in your party
+            int party = Pk.markColor(players); // party color, else orange/red PK color; 0 = neither
             int gx = (int) group.x(), gy = (int) group.y();
             if (dots) {
                 Draw.dot(g, gx, gy, m.edge() ? 2 : 3, party != 0 ? party : 0xFFFFFFFF);
@@ -230,9 +231,10 @@ public final class MinimapHud {
         }
     }
 
-    /** Name label color: the party / health color, or white for everyone else. */
+    /** Name label color: the party / health color, orange / red for PK players, or white for everyone else. */
     public static int labelColor(AbstractClientPlayer player) {
         int c = Party.colorOf(player);
+        if (c == 0) c = Pk.color(player);
         return c != 0 ? c : 0xFFFFFFFF;
     }
 
