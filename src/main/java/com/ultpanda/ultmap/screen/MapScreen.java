@@ -1,6 +1,7 @@
 package com.ultpanda.ultmap.screen;
 
 import com.ultpanda.ultmap.MapState;
+import com.ultpanda.ultmap.npc.Npcs;
 import com.ultpanda.ultmap.party.Party;
 import com.ultpanda.ultmap.Settings;
 import com.ultpanda.ultmap.UltMap;
@@ -120,6 +121,14 @@ public final class MapScreen extends UltScreen {
                     Settings.save();
                     refresh();
                 });
+                Button npcs = button(x, y, 96, "NPCs: " + Settings.get().npcFilter.label, () -> {
+                    Settings.get().npcFilter = Settings.get().npcFilter.next();
+                    Settings.save();
+                    refresh();
+                });
+                npcs.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(
+                        "NPCs near you: All, Quest only (green gem) or OFF. Also on the minimap.")));
+                x += 100;
                 if (selected != null) {
                     x += 8;
                     x = add(x, y, 76, "Edit Shape", this::startEditShape);
@@ -187,6 +196,9 @@ public final class MapScreen extends UltScreen {
         for (SafeZone z : MapState.ZONES.inDimension(MapState.dimension)) {
             if (z.name.toLowerCase(Locale.ROOT).contains(q)) results.add(z);
         }
+        for (Npcs.Npc n : Npcs.shown()) {
+            if (n.name().toLowerCase(Locale.ROOT).contains(q)) results.add(n);
+        }
         // Players the game has loaded near you (party first). Nobody further away can be found: fair play.
         Minecraft mc = Minecraft.getInstance();
         if (mc.level != null && Settings.get().showPlayers) {
@@ -205,6 +217,9 @@ public final class MapScreen extends UltScreen {
         if (target instanceof AbstractClientPlayer p) {
             centerX = p.getX();
             centerZ = p.getZ();
+        } else if (target instanceof Npcs.Npc n) {
+            centerX = n.x();
+            centerZ = n.z();
         } else if (target instanceof Waypoint w) {
             centerX = w.x + 0.5;
             centerZ = w.z + 0.5;
@@ -464,10 +479,13 @@ public final class MapScreen extends UltScreen {
         }
         if (mouseY > HEADER_H && mode == Mode.VIEW) {
             Waypoint hoverWp = waypointAt(mouseX, mouseY);
+            Npcs.Npc hoverNpc = hoverWp == null ? npcAt(mouseX, mouseY, partialTick) : null;
             SafeZone hover = MapState.ZONES.zoneAt(MapState.dimension, worldX(mouseX) - 0.5, worldZ(mouseY) - 0.5);
             String tip = hoverWp != null ? hoverWp.name + "  (" + hoverWp.x + ", " + hoverWp.y + ", " + hoverWp.z + ")"
+                    : hoverNpc != null ? hoverNpc.name() + (hoverNpc.quest() ? "  (quest)" : "  (NPC)")
                     : hover != null ? hover.name : null;
-            int color = hoverWp != null ? hoverWp.color : hover != null ? hover.color : 0;
+            int color = hoverWp != null ? hoverWp.color : hoverNpc != null ? (hoverNpc.quest() ? Npcs.QUEST_COLOR : Npcs.COLOR)
+                    : hover != null ? hover.color : 0;
             if (tip != null) {
                 int tw = font.width(tip);
                 g.fill(mouseX + 8, mouseY - 6, mouseX + 14 + tw, mouseY + 6, 0xC0000000);
@@ -519,6 +537,14 @@ public final class MapScreen extends UltScreen {
 
         for (Waypoint w : MapState.WAYPOINTS.visibleIn(MapState.dimension)) {
             Draw.waypointIcon(g, font, w, (int) screenX(w.x + 0.5), (int) screenY(w.z + 0.5));
+        }
+
+        for (int pass = 0; pass < 2; pass++) { // quest givers on top
+            for (Npcs.Npc n : Npcs.shown()) {
+                if (n.quest() != (pass == 1)) continue;
+                double[] p = Npcs.position(n, partialTick);
+                Draw.npc(g, (int) screenX(p[0]), (int) screenY(p[1]), n.quest());
+            }
         }
 
         Minecraft mc = Minecraft.getInstance();
@@ -665,6 +691,9 @@ public final class MapScreen extends UltScreen {
             if (r instanceof AbstractClientPlayer p) {
                 label = p.getGameProfile().name() + " (player)";
                 color = com.ultpanda.ultmap.hud.MinimapHud.labelColor(p);
+            } else if (r instanceof Npcs.Npc n) {
+                label = n.name() + (n.quest() ? " (quest)" : " (NPC)");
+                color = n.quest() ? Npcs.QUEST_COLOR : Npcs.COLOR;
             } else if (r instanceof Waypoint w2) {
                 label = w2.name;
                 color = 0xFF000000 | w2.color;
@@ -674,6 +703,21 @@ public final class MapScreen extends UltScreen {
             }
             g.text(font, label, x + 4, ry + 2, color, false);
         }
+    }
+
+    /** The NPC marker under the mouse, nearest to it, if any. */
+    private Npcs.Npc npcAt(int mx, int my, float partial) {
+        Npcs.Npc best = null;
+        double bestD = 6 * 6;
+        for (Npcs.Npc n : Npcs.shown()) {
+            double[] p = Npcs.position(n, partial);
+            double dx = screenX(p[0]) - mx, dy = screenY(p[1]) - my, d = dx * dx + dy * dy;
+            if (d <= bestD) {
+                bestD = d;
+                best = n;
+            }
+        }
+        return best;
     }
 
     /** Hovering a grouped head lists everyone in the group. Returns true if it drew something. */

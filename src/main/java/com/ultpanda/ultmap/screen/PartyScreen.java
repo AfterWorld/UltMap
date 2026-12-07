@@ -3,6 +3,7 @@ package com.ultpanda.ultmap.screen;
 import com.ultpanda.ultmap.BossMarkers;
 import com.ultpanda.ultmap.MapState;
 import com.ultpanda.ultmap.Settings;
+import com.ultpanda.ultmap.npc.Npcs;
 import com.ultpanda.ultmap.party.Party;
 import com.ultpanda.ultmap.party.PartyRules;
 import com.ultpanda.ultmap.share.ChatShare;
@@ -108,9 +109,19 @@ public final class PartyScreen extends UltScreen {
                 .active = s.partyPanelOn();
         y += ROW;
         y = toggle(left, y, "Server safe-zone messages", st -> st.serverZoneMessages, st -> st.serverZoneMessages = !st.serverZoneMessages);
-        y = toggle(left, y, "Auto boss room markers", st -> st.autoMarkBossRooms, st -> st.autoMarkBossRooms = !st.autoMarkBossRooms);
-        Button boss = button(left, y, COL_W, "Boss = mob I'm aiming at", this::teach);
+        int half = (COL_W - 4) / 2;
+        button(left, y, half, "Boss rooms: " + (s.autoMarkBossRooms ? "ON" : "OFF"),
+                () -> change(st -> st.autoMarkBossRooms = !st.autoMarkBossRooms));
+        Button boss = button(left + COL_W - half, y, half, "Boss = aimed mob", this::teach);
         boss.active = !standalone();
+        tip(boss, "The mob under your crosshair counts as a floor boss from now on.");
+        y += ROW;
+        Button quest = button(left, y, half, "Quest NPC = aimed", () -> say(Npcs.toggleQuestKind()));
+        quest.active = !standalone();
+        tip(quest, "Every NPC of the kind under your crosshair shows as a quest giver (green gem) on the maps. Press again to undo.");
+        Button inspect = button(left + COL_W - half, y, half, "Inspect aimed", () -> say(Npcs.inspect()));
+        inspect.active = !standalone();
+        tip(inspect, "Writes what the game knows about the NPC under your crosshair to logs/latest.log, to work out how its quest gem is sent.");
 
         if (standalone()) return;
         addSearchBox();
@@ -158,8 +169,16 @@ public final class PartyScreen extends UltScreen {
     }
 
     private void teach() {
-        message = BossMarkers.teachBoss();
+        say(BossMarkers.teachBoss());
+    }
+
+    private void say(String text) {
+        message = text;
         refresh();
+    }
+
+    private static void tip(Button b, String text) {
+        b.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(text)));
     }
 
     private int toggle(int x, int y, String label, Function<Settings, Boolean> read, Consumer<Settings> flip) {
@@ -210,7 +229,7 @@ public final class PartyScreen extends UltScreen {
         g.text(font, "SAO", left, TOP + 8, 0xFFFFD866, true);
         int y = TOP + 20 + 9 * ROW + 4;
         y = wrap(g, "Boss Room drops where you first see a floor boss, or a boss bar appears in a labyrinth. "
-                + s.bossEntities.size() + " bosses known.", left, y, 0xFF9AA3B0);
+                + s.bossEntities.size() + " bosses known. NPCs show on the maps (filter on the big map).", left, y, 0xFF9AA3B0);
         if (message != null) wrap(g, message, left, y + 4, 0xFF8FE08F);
 
         if (standalone()) return;

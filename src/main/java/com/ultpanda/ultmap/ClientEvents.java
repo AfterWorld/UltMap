@@ -56,6 +56,7 @@ final class ClientEvents {
         trackDeath(mc, player);
         trackZone(player);
         BossMarkers.tick(level, player);
+        com.ultpanda.ultmap.npc.Npcs.tick(level, player);
         ChatShare.tick();
         NearbyAlert.tick(mc, level, player);
         com.ultpanda.ultmap.party.PartyWatch.tick(mc);
@@ -78,6 +79,7 @@ final class ClientEvents {
         NearbyAlert.reset();
         ZoneEvents.reset();
         BossMarkers.reset();
+        com.ultpanda.ultmap.npc.Npcs.reset();
         if (!keysChecked) {
             keysChecked = true;
             reportKeyClashes();
@@ -96,6 +98,7 @@ final class ClientEvents {
 
     private static void leaveWorld() {
         lastLevel = null;
+        com.ultpanda.ultmap.npc.Npcs.reset();
         MapState.CACHE.close();
         MapState.ZONES.unload();
         MapState.WAYPOINTS.unload();
