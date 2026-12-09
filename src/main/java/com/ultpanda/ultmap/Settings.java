@@ -147,6 +147,8 @@ public final class Settings {
     /** Popup (and sound, if alert sounds are on) when another player comes this close; 0 = off. */
     public int nearbyAlertBlocks = 50;
     public boolean showWaypoints = true;
+    /** NPCs (player-shaped non-players, like SAO's town NPCs) on both maps. */
+    public boolean showNpcs = true;
     public boolean waypointLabelsInWorld = true;
 
     // Party (see party/Party.java)

@@ -104,6 +104,7 @@ public final class MinimapHud {
 
         if (s.zoneArrows) drawZoneArrows(g, font, view, shown);
         if (s.showWaypoints) drawWaypoints(g, font, view);
+        drawNpcs(g, view, partial);
         if (s.showPlayers) drawPlayers(g, font, view, player, partial, s.showPlayerNames, s.showPlayerDistance,
                 s.playerIcons == Settings.PlayerIcons.DOTS);
 
@@ -242,6 +243,15 @@ public final class MinimapHud {
     public static String label(AbstractClientPlayer player, double dist, boolean distance) {
         String name = player.getGameProfile().name();
         return distance ? name + " " + Draw.distance(dist) : name;
+    }
+
+    /** NPCs inside the map (no edge pinning: they are only useful nearby). */
+    private static void drawNpcs(GuiGraphicsExtractor g, View view, float partial) {
+        for (com.ultpanda.ultmap.npc.Npcs.Npc n : com.ultpanda.ultmap.npc.Npcs.shown()) {
+            double[] p = com.ultpanda.ultmap.npc.Npcs.position(n, partial);
+            double sx = view.sx(p[0]), sy = view.sy(p[1]);
+            if (view.inside(sx, sy, 5)) Draw.npc(g, (int) sx, (int) sy);
+        }
     }
 
     private static void drawWaypoints(GuiGraphicsExtractor g, Font font, View view) {
