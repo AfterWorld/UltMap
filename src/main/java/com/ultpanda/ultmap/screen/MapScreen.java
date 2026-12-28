@@ -1,6 +1,7 @@
 package com.ultpanda.ultmap.screen;
 
 import com.ultpanda.ultmap.MapState;
+import com.ultpanda.ultmap.npc.Npcs;
 import com.ultpanda.ultmap.party.Party;
 import com.ultpanda.ultmap.Settings;
 import com.ultpanda.ultmap.UltMap;
@@ -73,6 +74,8 @@ public final class MapScreen extends UltScreen {
     private EditBox searchBox;
     /** Waypoints and zones matching the search box, shown as a dropdown under it. */
     private final List<Object> results = new ArrayList<>();
+    /** The NPC list the search results were built from; rebuilt when a new scan replaces it. */
+    private List<Npcs.Npc> resultsNpcs = List.of();
     private static final int RESULT_H = 12, MAX_RESULTS = 6;
 
     public MapScreen() {
@@ -120,6 +123,14 @@ public final class MapScreen extends UltScreen {
                     Settings.save();
                     refresh();
                 });
+                Button npcs = button(x, y, Math.max(40, Math.min(70, width - x - 4)), "NPCs: " + (Settings.get().showNpcs ? "ON" : "OFF"), () -> {
+                    Settings.get().showNpcs = !Settings.get().showNpcs;
+                    Settings.save();
+                    refresh();
+                });
+                npcs.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(
+                        "NPCs near you (cyan diamonds) on this map and the minimap.")));
+                x += 74;
                 if (selected != null) {
                     x += 8;
                     x = add(x, y, 76, "Edit Shape", this::startEditShape);
@@ -187,6 +198,13 @@ public final class MapScreen extends UltScreen {
         for (SafeZone z : MapState.ZONES.inDimension(MapState.dimension)) {
             if (z.name.toLowerCase(Locale.ROOT).contains(q)) results.add(z);
         }
+        // Up to 3 matching NPCs go right after players, so waypoints and zones can't push them out.
+        List<Object> npcs = new ArrayList<>();
+        for (Npcs.Npc n : Npcs.shown()) {
+            if (npcs.size() < 3 && n.name().toLowerCase(Locale.ROOT).contains(q)) npcs.add(n);
+        }
+        results.addAll(0, npcs);
+        resultsNpcs = Npcs.shown();
         // Players the game has loaded near you (party first). Nobody further away can be found: fair play.
         Minecraft mc = Minecraft.getInstance();
         if (mc.level != null && Settings.get().showPlayers) {
@@ -205,6 +223,9 @@ public final class MapScreen extends UltScreen {
         if (target instanceof AbstractClientPlayer p) {
             centerX = p.getX();
             centerZ = p.getZ();
+        } else if (target instanceof Npcs.Npc n) {
+            centerX = n.x();
+            centerZ = n.z();
         } else if (target instanceof Waypoint w) {
             centerX = w.x + 0.5;
             centerZ = w.z + 0.5;
@@ -392,6 +413,7 @@ public final class MapScreen extends UltScreen {
             onClose();
             return;
         }
+        if (!search.isBlank() && resultsNpcs != Npcs.shown()) updateResults();
         double halfW = width / 2.0 / zoom(), halfH = height / 2.0 / zoom();
         int radius = Math.min(40, (int) Math.ceil(Math.max(halfW, halfH) / 16.0) + 1);
         boolean changed = MapState.CACHE.refresh(mc.level, Mth.floor(centerX) >> 4, Mth.floor(centerZ) >> 4,
@@ -464,10 +486,13 @@ public final class MapScreen extends UltScreen {
         }
         if (mouseY > HEADER_H && mode == Mode.VIEW) {
             Waypoint hoverWp = waypointAt(mouseX, mouseY);
+            Npcs.Npc hoverNpc = hoverWp == null ? npcAt(mouseX, mouseY, partialTick) : null;
             SafeZone hover = MapState.ZONES.zoneAt(MapState.dimension, worldX(mouseX) - 0.5, worldZ(mouseY) - 0.5);
             String tip = hoverWp != null ? hoverWp.name + "  (" + hoverWp.x + ", " + hoverWp.y + ", " + hoverWp.z + ")"
+                    : hoverNpc != null ? hoverNpc.name() + "  (NPC)"
                     : hover != null ? hover.name : null;
-            int color = hoverWp != null ? hoverWp.color : hover != null ? hover.color : 0;
+            int color = hoverWp != null ? hoverWp.color : hoverNpc != null ? Npcs.COLOR
+                    : hover != null ? hover.color : 0;
             if (tip != null) {
                 int tw = font.width(tip);
                 g.fill(mouseX + 8, mouseY - 6, mouseX + 14 + tw, mouseY + 6, 0xC0000000);
@@ -519,6 +544,11 @@ public final class MapScreen extends UltScreen {
 
         for (Waypoint w : MapState.WAYPOINTS.visibleIn(MapState.dimension)) {
             Draw.waypointIcon(g, font, w, (int) screenX(w.x + 0.5), (int) screenY(w.z + 0.5));
+        }
+
+        for (Npcs.Npc n : Npcs.shown()) {
+            double[] p = Npcs.position(n, partialTick);
+            Draw.npc(g, (int) screenX(p[0]), (int) screenY(p[1]));
         }
 
         Minecraft mc = Minecraft.getInstance();
@@ -665,6 +695,9 @@ public final class MapScreen extends UltScreen {
             if (r instanceof AbstractClientPlayer p) {
                 label = p.getGameProfile().name() + " (player)";
                 color = com.ultpanda.ultmap.hud.MinimapHud.labelColor(p);
+            } else if (r instanceof Npcs.Npc n) {
+                label = n.name() + " (NPC)";
+                color = Npcs.COLOR;
             } else if (r instanceof Waypoint w2) {
                 label = w2.name;
                 color = 0xFF000000 | w2.color;
@@ -674,6 +707,21 @@ public final class MapScreen extends UltScreen {
             }
             g.text(font, label, x + 4, ry + 2, color, false);
         }
+    }
+
+    /** The NPC marker under the mouse, nearest to it, if any. */
+    private Npcs.Npc npcAt(int mx, int my, float partial) {
+        Npcs.Npc best = null;
+        double bestD = 6 * 6;
+        for (Npcs.Npc n : Npcs.shown()) {
+            double[] p = Npcs.position(n, partial);
+            double dx = screenX(p[0]) - mx, dy = screenY(p[1]) - my, d = dx * dx + dy * dy;
+            if (d <= bestD) {
+                bestD = d;
+                best = n;
+            }
+        }
+        return best;
     }
 
     /** Hovering a grouped head lists everyone in the group. Returns true if it drew something. */

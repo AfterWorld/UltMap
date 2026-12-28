@@ -158,6 +158,19 @@ public final class Draw {
         }
     }
 
+    /** NPC marker: a small cyan diamond with a dark outline, centered on (cx, cy). */
+    public static void npc(GuiGraphicsExtractor g, int cx, int cy) {
+        diamond(g, cx, cy, 4, 0xFF000000);
+        diamond(g, cx, cy, 3, com.ultpanda.ultmap.npc.Npcs.COLOR);
+    }
+
+    private static void diamond(GuiGraphicsExtractor g, int cx, int cy, int r, int color) {
+        for (int dy = -r; dy <= r; dy++) {
+            int half = r - Math.abs(dy);
+            g.fill(cx - half, cy + dy, cx + half + 1, cy + dy + 1, color);
+        }
+    }
+
     /** Round dot (radius 2 or 3) with a dark outline, for players in "Dots" mode and on the compass bar. */
     public static void dot(GuiGraphicsExtractor g, int cx, int cy, int radius, int color) {
         disc(g, cx, cy, radius + 1, 0xFF000000);
